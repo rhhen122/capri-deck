@@ -20,7 +20,9 @@ public final class Mascot extends JWindow {
     private double t;
     private volatile String bubble = "";
     private volatile long bubbleUntil;
-    private volatile boolean muted, listening;
+    private volatile boolean listening;
+    private volatile int shown;            // characters revealed so far (typewriter)
+    private volatile double talkPhase;
     private java.awt.image.BufferedImage custom;
 
     public Mascot(Config cfg) {
@@ -38,7 +40,7 @@ public final class Mascot extends JWindow {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 paintBubble(g2, getWidth());
-                g2.translate(0, 70);
+                g2.translate(0, 70 - (shown < bubble.length() ? Math.abs(Math.sin(talkPhase * 0.9)) * 9 : 0));
                 if (custom != null) {
                     double sc = Math.min((double) getWidth() / custom.getWidth(), (double) getHeight() / custom.getHeight());
                     int dw = (int) (custom.getWidth() * sc), dh = (int) (custom.getHeight() * sc);
@@ -58,32 +60,13 @@ public final class Mascot extends JWindow {
         art.addActionListener(e -> chooseArt());
         JMenuItem resetArt = new JMenuItem("Reset to default art");
         resetArt.addActionListener(e -> resetArt());
-        JMenu voiceMenu = new JMenu("Choose voice");
-        voiceMenu.addMenuListener(new javax.swing.event.MenuListener() {
-            @Override public void menuSelected(javax.swing.event.MenuEvent e) {
-                voiceMenu.removeAll();
-                String cur = dev.capri.voice.Speaker.voice();
-                for (String v : dev.capri.voice.Speaker.listVoices()) {
-                    JRadioButtonMenuItem it = new JRadioButtonMenuItem(v, v.equals(cur));
-                    it.addActionListener(ev -> {
-                        dev.capri.voice.Speaker.setVoice(v);
-                        say("Hi, this is how I sound now.");
-                    });
-                    voiceMenu.add(it);
-                }
-                if (voiceMenu.getItemCount() == 0) voiceMenu.add(new JMenuItem("(no voices found)"));
-            }
-            @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
-            @Override public void menuCanceled(javax.swing.event.MenuEvent e) { }
-        });
-        JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute voice");
-        mute.addActionListener(e -> { muted = mute.isSelected(); if (muted) dev.capri.voice.Speaker.stop(); });
+        JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute blips");
+        mute.addActionListener(e -> dev.capri.voice.Blip.setMuted(mute.isSelected()));
         JMenuItem quit = new JMenuItem("Quit Capri");
         quit.addActionListener(e -> System.exit(0));
         menu.add(open);
         menu.add(art);
         menu.add(resetArt);
-        menu.add(voiceMenu);
         menu.add(mute);
         menu.add(quit);
 
@@ -113,7 +96,18 @@ public final class Mascot extends JWindow {
                 : "Hey! Capri online. Click me to talk, or say Hey Capri."));
         startListening();
 
-        new Timer(40, e -> { t += 0.04; canvas.repaint(); }).start();
+        new Timer(40, e -> {
+            t += 0.04;
+            String bt = bubble;
+            if (shown < bt.length()) {
+                shown++;
+                char c = bt.charAt(shown - 1);
+                if (shown % 2 == 1) dev.capri.voice.Blip.play(c);
+                talkPhase += 1;
+                if (shown >= bt.length()) bubbleUntil = System.currentTimeMillis() + 2500 + bt.length() * 40L;
+            }
+            canvas.repaint();
+        }).start();
     }
 
     private void openConsole() {
@@ -171,8 +165,8 @@ public final class Mascot extends JWindow {
         if (t.isEmpty()) return;
         String first = t.contains("\n") ? "Check the console for that one." : t;
         bubble = first;
-        bubbleUntil = System.currentTimeMillis() + 3000 + first.length() * 60L;
-        if (!muted) dev.capri.voice.Speaker.say(first);
+        shown = 0;
+        bubbleUntil = Long.MAX_VALUE; // set when typing finishes
     }
 
     private void paintBubble(Graphics2D g, int w) {
@@ -194,7 +188,13 @@ public final class Mascot extends JWindow {
         g.setColor(Theme.PINK); g.setStroke(new BasicStroke(1.5f)); g.draw(box);
         g.setColor(Theme.CYAN);
         int y = by + 8 + fm.getAscent();
-        for (String l : lines) { g.drawString(l, 16, y); y += fm.getHeight(); }
+        int left = shown;
+        for (String l : lines) {
+            if (left <= 0) break;
+            g.drawString(l.length() <= left ? l : l.substring(0, left), 16, y);
+            left -= l.length() + 1;
+            y += fm.getHeight();
+        }
     }
 
     /** Original stylised character: neon bob, visor, cropped jacket, hand-on-hip pose. */
