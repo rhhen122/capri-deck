@@ -23,7 +23,12 @@ public final class Mascot extends JWindow {
     private volatile boolean listening;
     private volatile int shown;            // characters revealed so far (typewriter)
     private volatile double talkPhase;
-    private java.awt.image.BufferedImage custom;
+    /** Pose name -> animation frames. Poses: idle, talk, drag, happy. */
+    private final java.util.Map<String, java.util.List<java.awt.image.BufferedImage>> poses = new java.util.HashMap<>();
+    private static final String[] POSE_NAMES = {"idle", "talk", "drag", "happy"};
+    private static final String[] POSE_LABELS = {"Idle (standing)", "Talking", "Being dragged", "Happy (when clicked)"};
+    private volatile boolean dragging;
+    private volatile long happyUntil;
 
     public Mascot(Config cfg) {
         this.cfg = cfg;
@@ -41,11 +46,13 @@ public final class Mascot extends JWindow {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 paintBubble(g2, getWidth());
                 g2.translate(0, 70 - (shown < bubble.length() ? Math.abs(Math.sin(talkPhase * 0.9)) * 9 : 0));
-                if (custom != null) {
-                    double sc = Math.min((double) getWidth() / custom.getWidth(), (double) getHeight() / custom.getHeight());
-                    int dw = (int) (custom.getWidth() * sc), dh = (int) (custom.getHeight() * sc);
+                java.awt.image.BufferedImage img = currentFrame();
+                if (img != null) {
+                    double sc = Math.min((double) getWidth() / img.getWidth(), (double) getHeight() / img.getHeight());
+                    int dw = (int) (img.getWidth() * sc), dh = (int) (img.getHeight() * sc);
                     g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                    g2.drawImage(custom, (getWidth() - dw) / 2, getHeight() - dh + (int) (Math.sin(t) * 3), dw, dh, null);
+                    int bobY = dragging ? 0 : (int) (Math.sin(t) * 3);
+                    g2.drawImage(img, (getWidth() - dw) / 2, getHeight() - dh + bobY, dw, dh, null);
                 } else draw(g2, getWidth(), getHeight(), t);
                 g2.dispose();
             }
@@ -56,17 +63,23 @@ public final class Mascot extends JWindow {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem open = new JMenuItem("Open console");
         open.addActionListener(e -> openConsole());
-        JMenuItem art = new JMenuItem("Change Capri art...");
-        art.addActionListener(e -> chooseArt());
-        JMenuItem resetArt = new JMenuItem("Reset to default art");
+        JMenu art = new JMenu("Capri art");
+        for (int i = 0; i < POSE_NAMES.length; i++) {
+            final String pose = POSE_NAMES[i];
+            JMenuItem it = new JMenuItem("Set " + POSE_LABELS[i] + " images...");
+            it.addActionListener(e -> choosePose(pose, POSE_LABELS[i0(pose)]));
+            art.add(it);
+        }
+        art.addSeparator();
+        JMenuItem resetArt = new JMenuItem("Reset all art to default");
         resetArt.addActionListener(e -> resetArt());
+        art.add(resetArt);
         JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute blips");
         mute.addActionListener(e -> dev.capri.voice.Blip.setMuted(mute.isSelected()));
         JMenuItem quit = new JMenuItem("Quit Capri");
         quit.addActionListener(e -> System.exit(0));
         menu.add(open);
         menu.add(art);
-        menu.add(resetArt);
         menu.add(mute);
         menu.add(quit);
 
@@ -79,12 +92,14 @@ public final class Mascot extends JWindow {
             @Override public void mouseDragged(MouseEvent e) {
                 if (start == null) return;
                 dragged = true;
+                dragging = true;
                 Point l = getLocation();
                 setLocation(l.x + e.getX() - start.x, l.y + e.getY() - start.y);
             }
             @Override public void mouseReleased(MouseEvent e) {
+                dragging = false;
                 if (e.isPopupTrigger()) menu.show(canvas, e.getX(), e.getY());
-                else if (!dragged && SwingUtilities.isLeftMouseButton(e)) openConsole();
+                else if (!dragged && SwingUtilities.isLeftMouseButton(e)) { happyUntil = System.currentTimeMillis() + 1500; openConsole(); }
             }
         };
         canvas.addMouseListener(m);
@@ -119,35 +134,82 @@ public final class Mascot extends JWindow {
         console.toFront();
     }
 
-    private static java.nio.file.Path artPath() { return Config.dir().resolve("capri.png"); }
+    private static java.nio.file.Path poseDir() { return Config.dir().resolve("poses"); }
 
-    private void loadArt() {
-        custom = null;
-        try {
-            if (java.nio.file.Files.isRegularFile(artPath())) custom = javax.imageio.ImageIO.read(artPath().toFile());
-        } catch (Exception ignored) { }
+    private static int i0(String pose) {
+        for (int i = 0; i < POSE_NAMES.length; i++) if (POSE_NAMES[i].equals(pose)) return i;
+        return 0;
     }
 
-    /** Let the user upload their own Capri image (PNG/JPG/GIF); it is copied into the Capri config folder. */
-    private void chooseArt() {
+    /** Loads poses/<pose>_<n>.png frames (and the legacy single capri.png as idle). */
+    private void loadArt() {
+        poses.clear();
+        for (String pose : POSE_NAMES) {
+            java.util.List<java.awt.image.BufferedImage> frames = new java.util.ArrayList<>();
+            for (int n = 1; n < 100; n++) {
+                java.nio.file.Path f = poseDir().resolve(pose + "_" + n + ".png");
+                if (!java.nio.file.Files.isRegularFile(f)) break;
+                try { var im = javax.imageio.ImageIO.read(f.toFile()); if (im != null) frames.add(im); } catch (Exception ignored) { }
+            }
+            if (!frames.isEmpty()) poses.put(pose, frames);
+        }
+        if (!poses.containsKey("idle")) {
+            try {
+                java.nio.file.Path legacy = Config.dir().resolve("capri.png");
+                if (java.nio.file.Files.isRegularFile(legacy)) {
+                    var im = javax.imageio.ImageIO.read(legacy.toFile());
+                    if (im != null) poses.put("idle", java.util.List.of(im));
+                }
+            } catch (Exception ignored) { }
+        }
+    }
+
+    /** Current pose by state: drag > happy > talk > idle; missing poses fall back to idle, then the built-in drawing. */
+    private java.awt.image.BufferedImage currentFrame() {
+        String pose = dragging ? "drag"
+                : System.currentTimeMillis() < happyUntil ? "happy"
+                : shown < bubble.length() ? "talk" : "idle";
+        var frames = poses.get(pose);
+        if (frames == null) frames = poses.get("idle");
+        if (frames == null || frames.isEmpty()) return null;
+        int idx = (int) ((System.currentTimeMillis() / 160) % frames.size());   // ~6 fps flipbook
+        return frames.get(idx);
+    }
+
+    /** Pick one or more images for a pose; several images become an animation (played in filename order). */
+    private void choosePose(String pose, String label) {
         JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle("Choose your Capri art (transparent PNG works best)");
+        fc.setDialogTitle("Choose image(s) for: " + label + " (select several for an animation)");
+        fc.setMultiSelectionEnabled(true);
         fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        java.io.File[] files = fc.getSelectedFiles();
+        java.util.Arrays.sort(files);
         try {
-            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(fc.getSelectedFile());
-            if (img == null) { say("I couldn't read that image."); return; }
-            java.nio.file.Files.createDirectories(Config.dir());
-            javax.imageio.ImageIO.write(img, "png", artPath().toFile());
+            java.nio.file.Files.createDirectories(poseDir());
+            for (int n = 1; n < 100; n++) java.nio.file.Files.deleteIfExists(poseDir().resolve(pose + "_" + n + ".png"));
+            int n = 0;
+            for (java.io.File f : files) {
+                var img = javax.imageio.ImageIO.read(f);
+                if (img == null || n >= 99) continue;
+                javax.imageio.ImageIO.write(img, "png", poseDir().resolve(pose + "_" + (++n) + ".png").toFile());
+            }
             loadArt();
-            say("Ooh, new look! I love it.");
+            if (n == 0) say("I couldn't read those images.");
+            else if (pose.equals("happy")) happyUntil = System.currentTimeMillis() + 1500;
+            if (n > 0) say(n == 1 ? "Ooh, new look for " + label.toLowerCase() + "!" : n + " frames loaded. Watch me move!");
         } catch (Exception ex) {
-            say("Couldn't load that image.");
+            say("Couldn't load those images.");
         }
     }
 
     private void resetArt() {
-        try { java.nio.file.Files.deleteIfExists(artPath()); } catch (Exception ignored) { }
+        try {
+            if (java.nio.file.Files.isDirectory(poseDir()))
+                for (String pose : POSE_NAMES)
+                    for (int n = 1; n < 100; n++) java.nio.file.Files.deleteIfExists(poseDir().resolve(pose + "_" + n + ".png"));
+            java.nio.file.Files.deleteIfExists(Config.dir().resolve("capri.png"));
+        } catch (Exception ignored) { }
         loadArt();
         say("Back to my original look.");
     }
