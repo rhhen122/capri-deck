@@ -44,7 +44,9 @@ public final class Main {
         boolean force = a.contains("--setup");
         SwingUtilities.invokeLater(() -> {
             Theme.install();
-            new SetupWizard(cfg, cfg.isConfigured() && !force).setVisible(true);
+            if (cfg.isConfigured() && !force) {
+                new dev.capri.ui.Mascot(cfg).setVisible(true);
+            } else new SetupWizard(cfg).setVisible(true);
         });
     }
 }

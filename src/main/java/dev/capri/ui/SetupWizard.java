@@ -71,7 +71,7 @@ public final class SetupWizard extends JFrame {
     }
 
     private JPanel welcome() {
-        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.3.0-beta");
+        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.4.0-beta");
         JLabel body = Theme.label("<html>Wake up, choomba.<br><br>"
                 + "This setup jacks Capri into the AI of your choice:<br>"
                 + "&nbsp;&nbsp;&gt; Claude (Anthropic)<br>"
@@ -209,8 +209,8 @@ public final class SetupWizard extends JFrame {
     private JPanel done() {
         Theme.GridPanel p = page("LINK ACTIVE", "// setup complete");
         p.add(doneText, BorderLayout.CENTER);
-        JButton close = Theme.button("Jack out", Theme.PINK);
-        close.addActionListener(e -> dispose());
+        JButton close = Theme.button("Launch Capri", Theme.PINK);
+        close.addActionListener(e -> { dispose(); new Mascot(cfg).setVisible(true); });
         JButton redo = Theme.button("Reconfigure", Theme.CYAN);
         redo.addActionListener(e -> cards.show(root, "pick"));
         p.add(footer(redo, close), BorderLayout.SOUTH);

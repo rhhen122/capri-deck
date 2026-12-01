@@ -9,12 +9,14 @@ import java.awt.event.MouseEvent;
 public final class TopBar extends JPanel {
     private Point dragStart;
 
-    public TopBar(JFrame frame) {
+    public TopBar(JFrame frame) { this(frame, "CAPRI DECK  //  SETUP"); }
+
+    public TopBar(JFrame frame, String text) {
         super(new BorderLayout());
         setPreferredSize(new Dimension(0, 36));
         setOpaque(false);
 
-        JLabel title = new JLabel("  CAPRI DECK  //  SETUP");
+        JLabel title = new JLabel("  " + text);
         title.setFont(Theme.MONO_BOLD);
         title.setForeground(Theme.CYAN);
         add(title, BorderLayout.WEST);
