@@ -22,7 +22,13 @@ public final class Json {
         return b.append('"').toString();
     }
 
-    public static Object parse(String s) { return new Json(s).value(); }
+    public static Object parse(String s) {
+        String t = s == null ? "" : s.trim();
+        if (!t.startsWith("{") && !t.startsWith("["))
+            throw new IllegalStateException("the server didn't send JSON (it sent \""
+                    + (t.length() > 40 ? t.substring(0, 40) + "..." : t) + "\"). A VPN, proxy or network filter may be intercepting this site");
+        return new Json(s).value();
+    }
 
     /** Walks maps by key and lists by index, e.g. get(root, "choices", 0, "message", "content"). */
     public static Object get(Object o, Object... path) {

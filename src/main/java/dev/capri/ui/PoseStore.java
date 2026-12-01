@@ -90,6 +90,18 @@ public final class PoseStore {
         }
     }
 
+    /** Poses whose saved frames differ in size: they were imported by an old version as raw partial WebP frames. */
+    public static List<String> brokenPoses(Map<String, List<BufferedImage>> loaded) {
+        List<String> bad = new ArrayList<>();
+        for (int i = 0; i < NAMES.length; i++) {
+            List<BufferedImage> f = loaded.get(NAMES[i]);
+            if (f == null || f.size() < 2) continue;
+            for (BufferedImage b : f)
+                if (b.getWidth() != f.get(0).getWidth() || b.getHeight() != f.get(0).getHeight()) { bad.add(LABELS[i]); break; }
+        }
+        return bad;
+    }
+
     /** Frames plus per-frame durations in ms. */
     record Anim(List<BufferedImage> frames, List<Integer> ms) { }
 

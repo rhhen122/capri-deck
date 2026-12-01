@@ -180,6 +180,9 @@ public final class Mascot extends JWindow {
         var loaded = PoseStore.load();
         poses.clear();
         poses.putAll(loaded);
+        var broken = PoseStore.brokenPoses(loaded);
+        if (!broken.isEmpty()) say("Some art looks glitchy (" + String.join(", ", broken)
+                + ") because it was saved by an older version. Re-add those poses from right-click > Capri art.");
         timings.clear();
         for (String n : PoseStore.NAMES) timings.put(n, PoseStore.timing(n));
         if (!poses.containsKey("idle")) {
