@@ -43,6 +43,9 @@ public final class Mascot extends JWindow {
         JPanel canvas = new JPanel() {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
+                g2.setComposite(AlphaComposite.Clear);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setComposite(AlphaComposite.SrcOver);
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 paintBubble(g2, getWidth());
                 g2.translate(0, 70 - (shown < bubble.length() ? Math.abs(Math.sin(talkPhase * 0.9)) * 9 : 0));
@@ -67,7 +70,7 @@ public final class Mascot extends JWindow {
         for (int i = 0; i < POSE_NAMES.length; i++) {
             final String pose = POSE_NAMES[i];
             JMenuItem it = new JMenuItem("Set " + POSE_LABELS[i] + " images...");
-            it.addActionListener(e -> choosePose(pose, POSE_LABELS[i0(pose)]));
+            it.addActionListener(e -> choosePose(pose, POSE_LABELS[java.util.Arrays.asList(POSE_NAMES).indexOf(pose)]));
             art.add(it);
         }
         art.addSeparator();
@@ -134,25 +137,10 @@ public final class Mascot extends JWindow {
         console.toFront();
     }
 
-    private static java.nio.file.Path poseDir() { return Config.dir().resolve("poses"); }
-
-    private static int i0(String pose) {
-        for (int i = 0; i < POSE_NAMES.length; i++) if (POSE_NAMES[i].equals(pose)) return i;
-        return 0;
-    }
-
-    /** Loads poses/<pose>_<n>.png frames (and the legacy single capri.png as idle). */
     private void loadArt() {
+        var loaded = PoseStore.load();
         poses.clear();
-        for (String pose : POSE_NAMES) {
-            java.util.List<java.awt.image.BufferedImage> frames = new java.util.ArrayList<>();
-            for (int n = 1; n < 100; n++) {
-                java.nio.file.Path f = poseDir().resolve(pose + "_" + n + ".png");
-                if (!java.nio.file.Files.isRegularFile(f)) break;
-                try { var im = javax.imageio.ImageIO.read(f.toFile()); if (im != null) frames.add(im); } catch (Exception ignored) { }
-            }
-            if (!frames.isEmpty()) poses.put(pose, frames);
-        }
+        poses.putAll(loaded);
         if (!poses.containsKey("idle")) {
             try {
                 java.nio.file.Path legacy = Config.dir().resolve("capri.png");
@@ -176,40 +164,16 @@ public final class Mascot extends JWindow {
         return frames.get(idx);
     }
 
-    /** Pick one or more images for a pose; several images become an animation (played in filename order). */
     private void choosePose(String pose, String label) {
-        JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle("Choose image(s) for: " + label + " (select several for an animation)");
-        fc.setMultiSelectionEnabled(true);
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
-        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-        java.io.File[] files = fc.getSelectedFiles();
-        java.util.Arrays.sort(files);
-        try {
-            java.nio.file.Files.createDirectories(poseDir());
-            for (int n = 1; n < 100; n++) java.nio.file.Files.deleteIfExists(poseDir().resolve(pose + "_" + n + ".png"));
-            int n = 0;
-            for (java.io.File f : files) {
-                var img = javax.imageio.ImageIO.read(f);
-                if (img == null || n >= 99) continue;
-                javax.imageio.ImageIO.write(img, "png", poseDir().resolve(pose + "_" + (++n) + ".png").toFile());
-            }
-            loadArt();
-            if (n == 0) say("I couldn't read those images.");
-            else if (pose.equals("happy")) happyUntil = System.currentTimeMillis() + 1500;
-            if (n > 0) say(n == 1 ? "Ooh, new look for " + label.toLowerCase() + "!" : n + " frames loaded. Watch me move!");
-        } catch (Exception ex) {
-            say("Couldn't load those images.");
-        }
+        int n = PoseStore.choose(this, pose);
+        if (n < 0) return;
+        loadArt();
+        if (n == 0) say("I couldn't read those images.");
+        else say(n == 1 ? "Ooh, new look for " + label.toLowerCase() + "!" : n + " frames loaded. Watch me move!");
     }
 
     private void resetArt() {
-        try {
-            if (java.nio.file.Files.isDirectory(poseDir()))
-                for (String pose : POSE_NAMES)
-                    for (int n = 1; n < 100; n++) java.nio.file.Files.deleteIfExists(poseDir().resolve(pose + "_" + n + ".png"));
-            java.nio.file.Files.deleteIfExists(Config.dir().resolve("capri.png"));
-        } catch (Exception ignored) { }
+        PoseStore.resetAll();
         loadArt();
         say("Back to my original look.");
     }

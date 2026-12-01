@@ -2,7 +2,7 @@
 
 A neon-soaked desktop assistant for **macOS** and **Windows**, written in Java 21 (Swing, Microsoft Build of OpenJDK) and built with Maven.
 
-**Status: 0.7.0-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
+**Status: 0.7.1-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
 
 ## Capri on your desktop
 After setup, Capri appears in the bottom-right corner of your screen: a transparent, always-on-top, gently animated character. Click her to open the console, right-click for the menu (open console / quit), drag to move her. Run the jar again any time to bring her back.
@@ -13,7 +13,7 @@ Capri "talks" like a visual-novel / Undertale character: her replies type out in
 ### Using your own Capri art (poses + animations)
 The built-in Capri is an original drawing. This repo does not include official *Cyberpunk: Edgerunners* artwork (copyrighted by Studio Trigger / CD Projekt). Add art you have the right to use:
 
-Right-click Capri > **Capri art** and set images for each pose:
+Set images for each pose in the setup window (**Customize art** on the last screen) or any time via right-click Capri > **Capri art**:
 
 | Pose | Shown when |
 |---|---|
@@ -32,7 +32,7 @@ This project was built with the assistance of AI (an AI coding agent), directed 
 ## Basic mode (no AI)
 Capri works without any AI provider. Choose "Skip" in setup, or just run:
 ```
-java -jar target/capri-deck-0.7.0-beta.jar --shell
+java -jar target/capri-deck-0.7.1-beta.jar --shell
 ```
 Commands: `help`, `time`, `date`, `open <app or url>`, `search <text>`, `about`, `quit`. The same commands work by voice: "Hey Capri, open calculator".
 
@@ -50,11 +50,11 @@ Requires JDK 21 (Microsoft Build of OpenJDK recommended).
 
 ```
 mvn package
-java -jar target/capri-deck-0.7.0-beta.jar
-java -jar target/capri-deck-0.7.0-beta.jar --setup   # re-run setup
-java -jar target/capri-deck-0.7.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
-java -jar target/capri-deck-0.7.0-beta.jar --voice   # say "Hey Capri" + a command
-java -jar target/capri-deck-0.7.0-beta.jar --help
+java -jar target/capri-deck-0.7.1-beta.jar
+java -jar target/capri-deck-0.7.1-beta.jar --setup   # re-run setup
+java -jar target/capri-deck-0.7.1-beta.jar --cli     # text-only mode, no UI (auto if headless)
+java -jar target/capri-deck-0.7.1-beta.jar --voice   # say "Hey Capri" + a command
+java -jar target/capri-deck-0.7.1-beta.jar --help
 ```
 
 ## Voice ("Hey Capri")

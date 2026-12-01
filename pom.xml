@@ -6,7 +6,7 @@
 
   <groupId>dev.capri</groupId>
   <artifactId>capri-deck</artifactId>
-  <version>0.7.0-beta</version>
+  <version>0.7.1-beta</version>
   <packaging>jar</packaging>
   <name>Capri Deck</name>
   <description>Cyberpunk-themed desktop AI deck with a setup wizard (Claude, ChatGPT, GitHub Copilot).</description>

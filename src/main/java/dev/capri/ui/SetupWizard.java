@@ -37,6 +37,7 @@ public final class SetupWizard extends JFrame {
         root.add(welcome(), "welcome");
         root.add(pick(), "pick");
         root.add(auth(), "auth");
+        root.add(art(), "art");
         root.add(done(), "done");
         JPanel frame = new JPanel(new BorderLayout());
         frame.setBackground(Theme.BG);
@@ -71,7 +72,7 @@ public final class SetupWizard extends JFrame {
     }
 
     private JPanel welcome() {
-        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.7.0-beta");
+        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.7.1-beta");
         JLabel body = Theme.label("<html>Wake up, choomba.<br><br>"
                 + "This setup jacks Capri into the AI of your choice:<br>"
                 + "&nbsp;&nbsp;&gt; Claude (Anthropic)<br>"
@@ -206,6 +207,49 @@ public final class SetupWizard extends JFrame {
         }.execute();
     }
 
+    private JPanel art() {
+        Theme.GridPanel p = page("CAPRI LOOK", "// add your own images (several = animation)");
+        JPanel list = new JPanel(new GridLayout(PoseStore.NAMES.length, 1, 0, 10));
+        list.setOpaque(false);
+        Color[] cols = {Theme.PINK, Theme.CYAN, Theme.YELLOW, Theme.OK};
+        JLabel note = Theme.label(" ", Theme.DIM, Theme.MONO.deriveFont(12f));
+        for (int i = 0; i < PoseStore.NAMES.length; i++) {
+            final String pose = PoseStore.NAMES[i];
+            final String label = PoseStore.LABELS[i];
+            JButton b = Theme.button(label + "  //  " + describe(pose), cols[i]);
+            b.addActionListener(e -> {
+                int n = PoseStore.choose(this, pose);
+                if (n < 0) return;
+                b.setText((label + "  //  " + describe(pose)).toUpperCase());
+                note.setForeground(n == 0 ? Theme.PINK : Theme.OK);
+                note.setText(n == 0 ? "> couldn't read those images" : "> saved " + n + " frame(s) for " + label);
+            });
+            list.add(b);
+        }
+        JPanel mid = new JPanel(new BorderLayout(0, 8));
+        mid.setOpaque(false);
+        mid.add(list, BorderLayout.CENTER);
+        mid.add(note, BorderLayout.SOUTH);
+        p.add(mid, BorderLayout.CENTER);
+        JButton reset = Theme.button("Reset all", Theme.PINK);
+        reset.addActionListener(e -> {
+            PoseStore.resetAll();
+            note.setForeground(Theme.OK);
+            note.setText("> reset to the built-in Capri");
+            for (int i = 0; i < list.getComponentCount(); i++)
+                ((JButton) list.getComponent(i)).setText((PoseStore.LABELS[i] + "  //  " + describe(PoseStore.NAMES[i])).toUpperCase());
+        });
+        JButton back = Theme.button("Back", Theme.DIM);
+        back.addActionListener(e -> cards.show(root, "done"));
+        p.add(footer(reset, back), BorderLayout.SOUTH);
+        return p;
+    }
+
+    private static String describe(String pose) {
+        int n = PoseStore.frameCount(pose);
+        return n == 0 ? "default" : n + (n == 1 ? " image" : " frames");
+    }
+
     private JPanel done() {
         Theme.GridPanel p = page("LINK ACTIVE", "// setup complete");
         p.add(doneText, BorderLayout.CENTER);
@@ -213,7 +257,9 @@ public final class SetupWizard extends JFrame {
         close.addActionListener(e -> { dispose(); new Mascot(cfg).setVisible(true); });
         JButton redo = Theme.button("Reconfigure", Theme.CYAN);
         redo.addActionListener(e -> cards.show(root, "pick"));
-        p.add(footer(redo, close), BorderLayout.SOUTH);
+        JButton look = Theme.button("Customize art", Theme.YELLOW);
+        look.addActionListener(e -> cards.show(root, "art"));
+        p.add(footer(look, redo, close), BorderLayout.SOUTH);
         return p;
     }
 }

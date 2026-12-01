@@ -1,0 +1,81 @@
+package dev.capri.ui;
+
+import dev.capri.core.Config;
+
+import javax.swing.*;
+import java.awt.Component;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Stores user-supplied Capri pose images (several frames per pose = animation). */
+public final class PoseStore {
+    public static final String[] NAMES = {"idle", "talk", "drag", "happy"};
+    public static final String[] LABELS = {"Idle (standing)", "Talking", "Being dragged", "Happy (when clicked)"};
+
+    public static Path dir() { return Config.dir().resolve("poses"); }
+
+    public static Map<String, List<BufferedImage>> load() {
+        Map<String, List<BufferedImage>> poses = new HashMap<>();
+        for (String pose : NAMES) {
+            List<BufferedImage> frames = new ArrayList<>();
+            for (int n = 1; n < 100; n++) {
+                Path f = dir().resolve(pose + "_" + n + ".png");
+                if (!Files.isRegularFile(f)) break;
+                try { BufferedImage im = javax.imageio.ImageIO.read(f.toFile()); if (im != null) frames.add(im); }
+                catch (Exception ignored) { }
+            }
+            if (!frames.isEmpty()) poses.put(pose, frames);
+        }
+        return poses;
+    }
+
+    public static int frameCount(String pose) {
+        int n = 0;
+        while (n < 99 && Files.isRegularFile(dir().resolve(pose + "_" + (n + 1) + ".png"))) n++;
+        return n;
+    }
+
+    /** Asks the user for one or more images and saves them as the pose's frames. Returns frames saved (-1 = cancelled). */
+    public static int choose(Component parent, String pose) {
+        String label = LABELS[Arrays.asList(NAMES).indexOf(pose)];
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Choose image(s) for: " + label + " (select several for an animation)");
+        fc.setMultiSelectionEnabled(true);
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
+        if (fc.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) return -1;
+        File[] files = fc.getSelectedFiles();
+        Arrays.sort(files);
+        try {
+            Files.createDirectories(dir());
+            List<BufferedImage> imgs = new ArrayList<>();
+            for (File f : files) {
+                BufferedImage im = javax.imageio.ImageIO.read(f);
+                if (im != null && imgs.size() < 99) imgs.add(im);
+            }
+            if (imgs.isEmpty()) return 0;
+            for (int n = 1; n < 100; n++) Files.deleteIfExists(dir().resolve(pose + "_" + n + ".png"));
+            for (int i = 0; i < imgs.size(); i++)
+                javax.imageio.ImageIO.write(imgs.get(i), "png", dir().resolve(pose + "_" + (i + 1) + ".png").toFile());
+            return imgs.size();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public static void resetAll() {
+        try {
+            for (String pose : NAMES)
+                for (int n = 1; n < 100; n++) Files.deleteIfExists(dir().resolve(pose + "_" + n + ".png"));
+            Files.deleteIfExists(Config.dir().resolve("capri.png"));
+        } catch (Exception ignored) { }
+    }
+
+    private PoseStore() { }
+}
