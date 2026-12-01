@@ -25,15 +25,25 @@ public final class Mascot extends JWindow {
     private volatile double talkPhase;
     /** Pose name -> animation frames. Poses: idle, talk, drag, happy. */
     private final java.util.Map<String, java.util.List<java.awt.image.BufferedImage>> poses = new java.util.HashMap<>();
-    private static final String[] POSE_NAMES = {"idle", "talk", "drag", "happy"};
-    private static final String[] POSE_LABELS = {"Idle (standing)", "Talking", "Being dragged", "Happy (when clicked)"};
+    private static final String[] POSE_NAMES = PoseStore.NAMES;
+    private static final String[] POSE_LABELS = PoseStore.LABELS;
+    private volatile long lastActive = System.currentTimeMillis();
+    private volatile long glitchUntil;
+    private long nextGlitch = System.currentTimeMillis() + 30000;
+    private volatile boolean perching, music;
     private volatile boolean dragging;
+    private int lastSig = Integer.MIN_VALUE;
     private volatile long happyUntil;
 
     public Mascot(Config cfg) {
         this.cfg = cfg;
         setAlwaysOnTop(true);
         setBackground(new Color(0, 0, 0, 0));
+        // macOS: a transparent window re-computes its drop shadow on every repaint, which flashes violently.
+        getRootPane().putClientProperty("Window.shadow", Boolean.FALSE);
+        getRootPane().putClientProperty("apple.awt.windowShadow", Boolean.FALSE);
+        getRootPane().setOpaque(false);
+        getLayeredPane().setOpaque(false);
         setSize(W, H);
         Rectangle b = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setLocation(b.x + b.width - W - 16, b.y + b.height - H);
@@ -41,26 +51,39 @@ public final class Mascot extends JWindow {
         loadArt();
 
         JPanel canvas = new JPanel() {
+            private java.awt.image.BufferedImage buf;
+            @Override public boolean isOpaque() { return false; }
             @Override protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
+                // Compose the whole frame off-screen, then push it to the window in ONE blit
+                // (Src composite), so a half-drawn frame is never visible.
+                int w = getWidth(), h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                if (buf == null || buf.getWidth() != w || buf.getHeight() != h)
+                    buf = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+                Graphics2D g2 = buf.createGraphics();
                 g2.setComposite(AlphaComposite.Clear);
-                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.fillRect(0, 0, w, h);
                 g2.setComposite(AlphaComposite.SrcOver);
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                paintBubble(g2, getWidth());
+                paintBubble(g2, w);
                 g2.translate(0, 70 - (shown < bubble.length() ? Math.abs(Math.sin(talkPhase * 0.9)) * 9 : 0));
                 java.awt.image.BufferedImage img = currentFrame();
                 if (img != null) {
-                    double sc = Math.min((double) getWidth() / img.getWidth(), (double) getHeight() / img.getHeight());
+                    double sc = Math.min((double) w / img.getWidth(), (double) h / img.getHeight());
                     int dw = (int) (img.getWidth() * sc), dh = (int) (img.getHeight() * sc);
                     g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                     int bobY = dragging ? 0 : (int) (Math.sin(t) * 3);
-                    g2.drawImage(img, (getWidth() - dw) / 2, getHeight() - dh + bobY, dw, dh, null);
-                } else draw(g2, getWidth(), getHeight(), t);
+                    g2.drawImage(img, (w - dw) / 2, h - dh + bobY, dw, dh, null);
+                } else draw(g2, w, h, t);
                 g2.dispose();
+                Graphics2D out = (Graphics2D) g.create();
+                out.setComposite(AlphaComposite.Src);
+                out.drawImage(buf, 0, 0, null);
+                out.dispose();
             }
         };
         canvas.setOpaque(false);
+        canvas.setBackground(new Color(0, 0, 0, 0));
         setContentPane(canvas);
 
         JPopupMenu menu = new JPopupMenu();
@@ -77,6 +100,12 @@ public final class Mascot extends JWindow {
         JMenuItem resetArt = new JMenuItem("Reset all art to default");
         resetArt.addActionListener(e -> resetArt());
         art.add(resetArt);
+        JCheckBoxMenuItem perchItem = new JCheckBoxMenuItem("Perch on a window (pose)");
+        perchItem.addActionListener(e -> { perching = perchItem.isSelected(); lastActive = System.currentTimeMillis(); });
+        JCheckBoxMenuItem musicItem = new JCheckBoxMenuItem("Listening to music (pose)");
+        musicItem.addActionListener(e -> { music = musicItem.isSelected(); lastActive = System.currentTimeMillis(); });
+        menu.add(perchItem);
+        menu.add(musicItem);
         JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute blips");
         mute.addActionListener(e -> dev.capri.voice.Blip.setMuted(mute.isSelected()));
         JMenuItem quit = new JMenuItem("Quit Capri");
@@ -90,7 +119,7 @@ public final class Mascot extends JWindow {
             Point start; boolean dragged;
             @Override public void mousePressed(MouseEvent e) {
                 if (e.isPopupTrigger()) { menu.show(canvas, e.getX(), e.getY()); return; }
-                start = e.getPoint(); dragged = false;
+                start = e.getPoint(); dragged = false; lastActive = System.currentTimeMillis();
             }
             @Override public void mouseDragged(MouseEvent e) {
                 if (start == null) return;
@@ -116,6 +145,8 @@ public final class Mascot extends JWindow {
 
         new Timer(40, e -> {
             t += 0.04;
+            long now = System.currentTimeMillis();
+            if (now > nextGlitch) { glitchUntil = now + 1400; nextGlitch = now + 25000 + (long) (Math.random() * 35000); }
             String bt = bubble;
             if (shown < bt.length()) {
                 shown++;
@@ -124,7 +155,8 @@ public final class Mascot extends JWindow {
                 talkPhase += 1;
                 if (shown >= bt.length()) bubbleUntil = System.currentTimeMillis() + 2500 + bt.length() * 40L;
             }
-            canvas.repaint();
+            int sig = (int) (Math.sin(t) * 3) * 1000 + (int) ((now / 160) % 97) + (shown << 8) + (dragging ? 1 : 0) + (int) (talkPhase * 31);
+            if (sig != lastSig || now < glitchUntil + 200) { lastSig = sig; canvas.repaint(); }
         }).start();
     }
 
@@ -154,9 +186,16 @@ public final class Mascot extends JWindow {
 
     /** Current pose by state: drag > happy > talk > idle; missing poses fall back to idle, then the built-in drawing. */
     private java.awt.image.BufferedImage currentFrame() {
+        long now = System.currentTimeMillis();
+        boolean talking = shown < bubble.length();
+        if (talking) lastActive = now;
         String pose = dragging ? "drag"
-                : System.currentTimeMillis() < happyUntil ? "happy"
-                : shown < bubble.length() ? "talk" : "idle";
+                : now < happyUntil ? "happy"
+                : talking ? "talk"
+                : music ? "music"
+                : perching ? "perch"
+                : now - lastActive > 90000 ? "sleep"
+                : now < glitchUntil ? "glitch" : "idle";
         var frames = poses.get(pose);
         if (frames == null) frames = poses.get("idle");
         if (frames == null || frames.isEmpty()) return null;

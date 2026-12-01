@@ -1,69 +1,121 @@
-# CAPRI DECK — Cyberpunk AI Deck (beta)
+<div align="center">
 
-A neon-soaked desktop assistant for **macOS** and **Windows**, written in Java 21 (Swing, Microsoft Build of OpenJDK) and built with Maven.
+# CAPRI DECK
 
-**Status: 0.8.1-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
+**A neon cyberpunk desktop companion for macOS and Windows.**
+She lives in the corner of your screen, talks in a text box with chirpy blips, listens for "Hey Capri", and can be wired up to Claude, ChatGPT or GitHub Copilot.
 
-## Capri on your desktop
-After setup, Capri appears in the bottom-right corner of your screen: a transparent, always-on-top, gently animated character. Click her to open the console, right-click for the menu (open console / quit), drag to move her. Run the jar again any time to bring her back.
+[![build](https://github.com/rhhen122/capri-deck/actions/workflows/build.yml/badge.svg)](https://github.com/rhhen122/capri-deck/actions)
+[![release](https://img.shields.io/github/v/release/rhhen122/capri-deck?include_prereleases&color=ff2a6d)](https://github.com/rhhen122/capri-deck/releases)
+![java](https://img.shields.io/badge/Java-21-05d9e8)
+![platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-1b1d21)
 
-### Text box + blips (no voice)
-Capri "talks" like a visual-novel / Undertale character: her replies type out in a neon text box, each letter plays a short synthesized blip (generated in code, no audio files), and she bounces while she talks. She chats (hello, jokes, small talk) and runs basic commands. "Hey Capri" is listened for while she's on screen. Right-click her to mute the blips.
+[**Download**](https://github.com/rhhen122/capri-deck/releases/latest) · [Features](#features) · [Custom art](#custom-art) · [Build from source](#build-from-source)
 
-### Using your own Capri art (poses + animations)
-The built-in Capri is an original drawing. This repo does not include official *Cyberpunk: Edgerunners* artwork (copyrighted by Studio Trigger / CD Projekt). Add art you have the right to use:
+<img src="docs/setup-art.png" alt="The Capri Look screen in the setup window, with eight pose slots" width="560">
 
-Set images for each pose in the setup window (**Customize art** on the last screen) or any time via right-click Capri > **Capri art**:
+</div>
 
-| Pose | Shown when |
+> **Beta.** Expect rough edges. Capri Deck is an unofficial fan project, not affiliated with or endorsed by CD Projekt or Studio Trigger.
+
+## Download
+
+Get the latest from the [Releases page](https://github.com/rhhen122/capri-deck/releases/latest):
+
+| Platform | File | Notes |
+|---|---|---|
+| macOS | `Capri-Deck-<version>-macOS.zip` | Unzip, drag **Capri Deck.app** to Applications. Not signed or notarised, so the first time: right-click the app, choose **Open**, then **Open** again. |
+| Windows | `Capri-Deck-<version>-Setup.exe` | Installer with Start menu entry. If Windows SmartScreen warns, choose **More info > Run anyway** (the app isn't code-signed). |
+| Windows | `Capri-Deck-<version>-Windows.zip` | Portable: unzip and run `Capri Deck.exe`. |
+| Any | `capri-deck-<version>.jar` | Needs JDK 21. Run `java -jar capri-deck-<version>.jar`. |
+
+The app bundles and the installer include their own Java, so you don't need to install anything else.
+
+## Features
+
+- **Setup wizard** with a custom neon top bar. Connect **Claude**, **ChatGPT** or **GitHub Copilot** (the key is tested before it's saved), or skip it for basic mode.
+- **Desktop mascot.** Capri sits in the bottom-right corner: transparent, always on top, draggable. Click for the console, right-click for the menu.
+- **Text box + blips.** Replies type out one letter at a time with a short synthesized chirp, like a visual novel, and she bounces while she talks. No audio files and no system voice. Mute it from the right-click menu.
+- **"Hey Capri" voice commands**, fully offline via [Vosk](https://alphacephei.com/vosk/) (~40 MB model downloaded on first run).
+- **Basic mode (no AI):** `help`, `time`, `date`, `open <app or url>`, `search <text>`, `about`, `quit`.
+- **Eight poses you can customise**, with animation (below).
+- **Text-only CLI** for terminals and headless machines.
+
+## Custom art
+
+The built-in Capri is an original drawing. This repo ships **no** official *Cyberpunk: Edgerunners* artwork, because it's copyrighted by Studio Trigger and CD Projekt. Bring images you have the right to use.
+
+Set them in the setup window (**Customize art** on the last screen) or any time from right-click Capri > **Capri art**.
+
+| Pose | When it shows |
 |---|---|
-| Idle | standing around (also the fallback for any missing pose) |
-| Talking | her text box is typing |
-| Being dragged | you drag her around the screen |
-| Happy | right after you click her |
+| Hanging out | idle, and the fallback for any pose you haven't set |
+| Talking | while her text box is typing |
+| Getting tossed | while you drag her |
+| Glitching | a brief glitch every 25-60 seconds |
+| Napping | after 90 seconds of nobody interacting |
+| Perching on your window | right-click > **Perch on a window (pose)** |
+| Listening to your music | right-click > **Listening to music (pose)** |
+| Happy | a moment after you click her |
 
-Accepted formats: PNG, JPG, GIF (first frame only), WebP (animated WebP plays all its frames). Select **several images** for a pose to make a flipbook animation, or pick **one wide sprite sheet** and enter how many equal-width frames it holds and she'll cut it up for you (~6 fps, played in filename order). Images are copied to `~/.capri/poses/` (`%APPDATA%\Capri\poses\` on Windows) as `idle_1.png`, `idle_2.png`, ... and never leave your machine. **Reset all art to default** restores the built-in character. Transparent PNGs look best.
+- **Formats:** PNG, JPG, GIF (first frame only), and WebP, including animated WebP (every frame is used).
+- **Animation:** select several files for one pose and they play in filename order at about 6 fps (up to 99 frames).
+- **Sprite sheets:** pick one wide image and enter how many equal-width frames it holds, and she cuts it up.
+- **Transparent PNGs** look best. Images scale to fit and keep their proportions.
+- **Storage:** copied to `~/.capri/poses/` (`%APPDATA%\Capri\poses\` on Windows) and never leave your computer. **Reset all** restores the built-in character.
 
-*Capri Deck is an unofficial fan project, not affiliated with or endorsed by CD Projekt or Studio Trigger.*
-
-## AI disclosure
-This project was built with the assistance of AI (an AI coding agent), directed and published by Roky Henderson. It is beta software: review the code before trusting it with credentials.
-
-## Basic mode (no AI)
-Capri works without any AI provider. Choose "Skip" in setup, or just run:
-```
-java -jar target/capri-deck-0.8.1-beta.jar --shell
-```
-Commands: `help`, `time`, `date`, `open <app or url>`, `search <text>`, `about`, `quit`. The same commands work by voice: "Hey Capri, open calculator".
+Perching and music are manual toggles for now. She doesn't yet detect your windows or what's playing.
 
 ## Providers
-| Provider | Credential | Verified via |
+
+| Provider | Credential | Verified with |
 |---|---|---|
 | Claude (Anthropic) | API key | `GET /v1/models` |
 | ChatGPT (OpenAI) | API key | `GET /v1/models` |
-| GitHub Copilot | GitHub token | `GET /user` |
+| GitHub Copilot | GitHub token | `GET /user` (token check only, chat comes later) |
 
-> Beta note: credentials are saved to `~/.capri/config.properties` (`%APPDATA%\Capri` on Windows), chmod 600 on macOS. OS keychain storage is planned. For Copilot, the token is only validated as a GitHub token; chat support comes later.
+Credentials are saved in `~/.capri/config.properties` (`%APPDATA%\Capri` on Windows) as a **plain file**, restricted to your user on macOS. OS keychain storage is planned.
 
-## Run
-Requires JDK 21 (Microsoft Build of OpenJDK recommended).
+## Command line
+
+```
+java -jar capri-deck.jar               # launch Capri (runs setup the first time)
+java -jar capri-deck.jar --setup       # re-run setup
+java -jar capri-deck.jar --shell       # basic mode, no AI, text only
+java -jar capri-deck.jar --cli         # text-only mode (automatic when headless)
+java -jar capri-deck.jar --voice       # say "Hey Capri" + a command
+java -jar capri-deck.jar --about
+java -jar capri-deck.jar --help
+```
+
+Voice needs microphone permission for Capri Deck (or your terminal). In this beta, recognised commands run as basic commands but aren't yet sent to the connected AI.
+
+## Build from source
+
+Requires JDK 21 (the [Microsoft Build of OpenJDK](https://learn.microsoft.com/java/openjdk/) is what it's developed with) and Maven.
 
 ```
 mvn package
-java -jar target/capri-deck-0.8.1-beta.jar
-java -jar target/capri-deck-0.8.1-beta.jar --setup   # re-run setup
-java -jar target/capri-deck-0.8.1-beta.jar --cli     # text-only mode, no UI (auto if headless)
-java -jar target/capri-deck-0.8.1-beta.jar --voice   # say "Hey Capri" + a command
-java -jar target/capri-deck-0.8.1-beta.jar --help
+java -jar target/capri-deck-*.jar
 ```
 
-## Voice ("Hey Capri")
-`--voice` listens on your microphone, fully offline, using [Vosk](https://alphacephei.com/vosk/) (Apache-2.0). The ~40 MB English model downloads on first run. Say **"Hey Capri, <command>"** and the command is printed. Grant microphone access to your terminal/Java on first use. Beta: commands are recognised but not yet sent to the connected AI.
+Releases are built by GitHub Actions: pushing a tag like `v0.9.0-beta` builds the macOS app, the Windows installer and zip, and the jar, and attaches them to a pre-release.
+
+## Known limitations
+
+- Windows builds are produced by CI and haven't been tested by hand. Please report problems.
+- The app isn't code-signed, so macOS Gatekeeper and Windows SmartScreen will warn.
+- The mascot flicker fix (off-screen drawing, no window shadow) is confirmed on screenshots only. Tell me if she still flickers.
+- Live microphone voice, the blip sound and some poses (dragged, happy) haven't been exercised on every machine.
+
+## AI disclosure
+
+This project was built with the assistance of an AI coding agent, directed and published by Roky Henderson. Review the code before trusting it with credentials.
 
 ## Roadmap
-- Chat window with the connected provider
-- OS keychain storage
-- Native installers (jpackage)
-- Copilot device-flow login
 
-MIT licensed.
+Chat window with the connected provider, keychain storage, Copilot device-flow login, automatic window perching and music detection.
+
+## License
+
+MIT. Capri is a character from *Cyberpunk: Edgerunners*; all rights belong to their owners.

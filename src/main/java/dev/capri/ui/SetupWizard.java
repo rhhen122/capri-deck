@@ -72,7 +72,7 @@ public final class SetupWizard extends JFrame {
     }
 
     private JPanel welcome() {
-        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.8.1-beta");
+        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.9.0-beta");
         JLabel body = Theme.label("<html>Wake up, choomba.<br><br>"
                 + "This setup jacks Capri into the AI of your choice:<br>"
                 + "&nbsp;&nbsp;&gt; Claude (Anthropic)<br>"
@@ -209,18 +209,18 @@ public final class SetupWizard extends JFrame {
 
     private JPanel art() {
         Theme.GridPanel p = page("CAPRI LOOK", "// add your own images (several = animation)");
-        JPanel list = new JPanel(new GridLayout(PoseStore.NAMES.length, 1, 0, 10));
+        JPanel list = new JPanel(new GridLayout(PoseStore.NAMES.length / 2, 2, 8, 8));
         list.setOpaque(false);
-        Color[] cols = {Theme.PINK, Theme.CYAN, Theme.YELLOW, Theme.OK};
+        Color[] cols = {Theme.PINK, Theme.CYAN, Theme.YELLOW, Theme.OK, Theme.CYAN, Theme.PINK, Theme.OK, Theme.YELLOW};
         JLabel note = Theme.label(" ", Theme.DIM, Theme.MONO.deriveFont(12f));
         for (int i = 0; i < PoseStore.NAMES.length; i++) {
             final String pose = PoseStore.NAMES[i];
             final String label = PoseStore.LABELS[i];
-            JButton b = Theme.button(label + "  //  " + describe(pose), cols[i]);
+            JButton b = Theme.button("<html><center>" + label + "<br>" + describe(pose) + "</center></html>", cols[i]);
             b.addActionListener(e -> {
                 int n = PoseStore.choose(this, pose);
                 if (n < 0) return;
-                b.setText((label + "  //  " + describe(pose)).toUpperCase());
+                b.setText("<html><center>" + label + "<br>" + describe(pose) + "</center></html>");
                 note.setForeground(n == 0 ? Theme.PINK : Theme.OK);
                 note.setText(n == 0 ? "> couldn't read those images" : "> saved " + n + " frame(s) for " + label);
             });
@@ -237,7 +237,7 @@ public final class SetupWizard extends JFrame {
             note.setForeground(Theme.OK);
             note.setText("> reset to the built-in Capri");
             for (int i = 0; i < list.getComponentCount(); i++)
-                ((JButton) list.getComponent(i)).setText((PoseStore.LABELS[i] + "  //  " + describe(PoseStore.NAMES[i])).toUpperCase());
+                ((JButton) list.getComponent(i)).setText("<html><center>" + PoseStore.LABELS[i] + "<br>" + describe(PoseStore.NAMES[i]) + "</center></html>");
         });
         JButton back = Theme.button("Back", Theme.DIM);
         back.addActionListener(e -> cards.show(root, "done"));

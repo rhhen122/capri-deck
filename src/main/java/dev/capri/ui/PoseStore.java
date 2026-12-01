@@ -16,8 +16,8 @@ import java.util.Map;
 
 /** Stores user-supplied Capri pose images (several frames per pose = animation). */
 public final class PoseStore {
-    public static final String[] NAMES = {"idle", "talk", "drag", "happy"};
-    public static final String[] LABELS = {"Idle (standing)", "Talking", "Being dragged", "Happy (when clicked)"};
+    public static final String[] NAMES = {"idle", "talk", "drag", "glitch", "sleep", "perch", "music", "happy"};
+    public static final String[] LABELS = {"Hanging out", "Talking", "Getting tossed", "Glitching", "Napping", "Perching on your window", "Listening to your music", "Happy (when clicked)"};
 
     public static Path dir() { return Config.dir().resolve("poses"); }
 
