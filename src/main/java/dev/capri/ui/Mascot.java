@@ -58,6 +58,24 @@ public final class Mascot extends JWindow {
         art.addActionListener(e -> chooseArt());
         JMenuItem resetArt = new JMenuItem("Reset to default art");
         resetArt.addActionListener(e -> resetArt());
+        JMenu voiceMenu = new JMenu("Choose voice");
+        voiceMenu.addMenuListener(new javax.swing.event.MenuListener() {
+            @Override public void menuSelected(javax.swing.event.MenuEvent e) {
+                voiceMenu.removeAll();
+                String cur = dev.capri.voice.Speaker.voice();
+                for (String v : dev.capri.voice.Speaker.listVoices()) {
+                    JRadioButtonMenuItem it = new JRadioButtonMenuItem(v, v.equals(cur));
+                    it.addActionListener(ev -> {
+                        dev.capri.voice.Speaker.setVoice(v);
+                        say("Hi, this is how I sound now.");
+                    });
+                    voiceMenu.add(it);
+                }
+                if (voiceMenu.getItemCount() == 0) voiceMenu.add(new JMenuItem("(no voices found)"));
+            }
+            @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
+            @Override public void menuCanceled(javax.swing.event.MenuEvent e) { }
+        });
         JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute voice");
         mute.addActionListener(e -> { muted = mute.isSelected(); if (muted) dev.capri.voice.Speaker.stop(); });
         JMenuItem quit = new JMenuItem("Quit Capri");
@@ -65,6 +83,7 @@ public final class Mascot extends JWindow {
         menu.add(open);
         menu.add(art);
         menu.add(resetArt);
+        menu.add(voiceMenu);
         menu.add(mute);
         menu.add(quit);
 
