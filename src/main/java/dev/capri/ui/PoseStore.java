@@ -60,6 +60,21 @@ public final class PoseStore {
                 if (im != null && imgs.size() < 99) imgs.add(im);
             }
             if (imgs.isEmpty()) return 0;
+            // A single very wide image is probably a sprite sheet: offer to cut it into equal frames.
+            if (imgs.size() == 1 && imgs.get(0).getWidth() >= imgs.get(0).getHeight() * 2) {
+                BufferedImage sheet = imgs.get(0);
+                String in = JOptionPane.showInputDialog(parent,
+                        "This looks like a sprite sheet (" + sheet.getWidth() + "x" + sheet.getHeight() + ").\n"
+                        + "How many frames are in it? (1 = use as a single image)", "Split sprite sheet", JOptionPane.QUESTION_MESSAGE);
+                if (in == null) return -1;
+                int frames;
+                try { frames = Integer.parseInt(in.trim()); } catch (NumberFormatException e) { frames = 1; }
+                if (frames > 1 && frames <= 99) {
+                    imgs.clear();
+                    int fw = sheet.getWidth() / frames;
+                    for (int i = 0; i < frames; i++) imgs.add(sheet.getSubimage(i * fw, 0, fw, sheet.getHeight()));
+                }
+            }
             for (int n = 1; n < 100; n++) Files.deleteIfExists(dir().resolve(pose + "_" + n + ".png"));
             for (int i = 0; i < imgs.size(); i++)
                 javax.imageio.ImageIO.write(imgs.get(i), "png", dir().resolve(pose + "_" + (i + 1) + ".png").toFile());

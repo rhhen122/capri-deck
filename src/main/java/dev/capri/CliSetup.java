@@ -13,9 +13,9 @@ public final class CliSetup {
             + "directed and published by Roky Henderson. Review the code before trusting it with credentials.";
 
     public static final String HELP = """
-            CAPRI DECK 0.7.1-beta
+            CAPRI DECK 0.8.0-beta
 
-            Usage: java -jar capri-deck-0.7.1-beta.jar [option]
+            Usage: java -jar capri-deck-0.8.0-beta.jar [option]
               (no option)   open the graphical setup (falls back to text mode if headless)
               --cli         text-only setup, no UI
               --setup       force graphical setup even if already configured

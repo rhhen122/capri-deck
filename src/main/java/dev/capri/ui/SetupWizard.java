@@ -72,7 +72,7 @@ public final class SetupWizard extends JFrame {
     }
 
     private JPanel welcome() {
-        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.7.1-beta");
+        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.8.0-beta");
         JLabel body = Theme.label("<html>Wake up, choomba.<br><br>"
                 + "This setup jacks Capri into the AI of your choice:<br>"
                 + "&nbsp;&nbsp;&gt; Claude (Anthropic)<br>"
