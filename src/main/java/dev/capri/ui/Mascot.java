@@ -19,6 +19,7 @@ public final class Mascot extends JWindow {
     private DeckWindow console;
     private double t;
     private volatile String bubble = "";
+    private Runnable resetAction = () -> { };
     private volatile long bubbleUntil;
     private volatile boolean listening;
     private volatile int shown;            // characters revealed so far (typewriter)
@@ -50,6 +51,16 @@ public final class Mascot extends JWindow {
         setSize(W, H);
         Rectangle b = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setLocation(b.x + b.width - W - 16, b.y + b.height - H);
+        resetAction = () -> {
+            Rectangle r = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            setLocation(r.x + r.width - W - 16, r.y + r.height - H);
+            perching = false; music = false; dragging = false;
+            bubble = ""; shown = 0;
+            lastActive = System.currentTimeMillis();
+            happyUntil = 0; glitchUntil = 0;
+            loadArt();
+            getContentPane().repaint();
+        };
 
         loadArt();
 
@@ -102,6 +113,7 @@ public final class Mascot extends JWindow {
         musicItem[0] = NeonMenu.check("Listening to music", () -> { music = musicItem[0].isSelected(); lastActive = System.currentTimeMillis(); });
         mute[0] = NeonMenu.check("Mute blips", () -> dev.capri.voice.Blip.setMuted(mute[0].isSelected()));
         menu.add(NeonMenu.item("Open console", this::openConsole));
+        menu.add(NeonMenu.item("Reset Capri", () -> resetAction.run()));
         menu.add(art);
         menu.add(perchItem[0]);
         menu.add(musicItem[0]);
