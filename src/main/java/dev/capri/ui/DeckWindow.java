@@ -1,6 +1,6 @@
 package dev.capri.ui;
 
-import dev.capri.core.Commands;
+import dev.capri.core.Brain;
 import dev.capri.core.Config;
 
 import javax.swing.*;
@@ -26,7 +26,7 @@ public final class DeckWindow extends JFrame {
         out.setFont(Theme.MONO);
         out.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         out.setText("CAPRI ONLINE // " + (cfg.hasAi() ? "linked to " + cfg.provider.label
-                : "basic mode (no AI)") + "\nType 'help' for commands.\n\n");
+                : "basic mode (no AI)") + "\nType 'help' for commands" + (cfg.hasAi() ? ", or just talk to me." : ".") + "\n\n");
 
         JTextField in = new JTextField();
         in.setBackground(Theme.BG);
@@ -40,10 +40,19 @@ public final class DeckWindow extends JFrame {
             if (line.isEmpty()) return;
             if (line.equalsIgnoreCase("quit") || line.equalsIgnoreCase("exit")) { dispose(); return; }
             out.append("capri> " + line + "\n");
-            String res = Commands.run(line);
-            if (onReply != null && !res.isEmpty()) onReply.accept(res);
-            if (!res.isEmpty()) out.append(res + "\n");
-            out.setCaretPosition(out.getDocument().getLength());
+            in.setEnabled(false);
+            new SwingWorker<String, Void>() {
+                @Override protected String doInBackground() { return Brain.reply(line); }
+                @Override protected void done() {
+                    String res;
+                    try { res = get(); } catch (Exception ex) { res = "> error: " + ex.getMessage(); }
+                    if (onReply != null && !res.isEmpty()) onReply.accept(res);
+                    if (!res.isEmpty()) out.append(res + "\n");
+                    out.setCaretPosition(out.getDocument().getLength());
+                    in.setEnabled(true);
+                    in.requestFocusInWindow();
+                }
+            }.execute();
         });
 
         JScrollPane sp = new JScrollPane(out);

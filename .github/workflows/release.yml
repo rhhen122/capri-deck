@@ -31,7 +31,8 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           mkdir -p dist/in && cp target/capri-deck-$V.jar dist/in/
-          jpackage --type app-image --name "Capri Deck" --app-version 1.0.0 \
+          if [ "${{ matrix.label }}" = "macOS" ]; then ICON=packaging/Capri.icns; else ICON=packaging/Capri.ico; fi
+          jpackage --type app-image --name "Capri Deck" --app-version 1.0.0 --icon "$ICON" \
             --input dist/in --main-jar capri-deck-$V.jar --main-class dev.capri.Main \
             --dest dist --vendor "Capri Deck"
           cd dist
@@ -45,7 +46,7 @@ jobs:
         continue-on-error: true
         run: |
           V="${GITHUB_REF_NAME#v}"
-          jpackage --type exe --name "Capri Deck" --app-version 1.0.0 \
+          jpackage --type exe --name "Capri Deck" --app-version 1.0.0 --icon packaging/Capri.ico \
             --input dist/in --main-jar capri-deck-$V.jar --main-class dev.capri.Main \
             --dest dist --vendor "Capri Deck" --win-menu --win-shortcut --win-dir-chooser
           mv "dist/Capri Deck-1.0.0.exe" "dist/Capri-Deck-$V-Setup.exe"

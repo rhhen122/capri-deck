@@ -32,11 +32,14 @@ public final class Mascot extends JWindow {
     private long nextGlitch = System.currentTimeMillis() + 30000;
     private volatile boolean perching, music;
     private volatile boolean dragging;
+    private final java.util.Map<String, int[]> timings = new java.util.HashMap<>();
     private int lastSig = Integer.MIN_VALUE;
     private volatile long happyUntil;
 
     public Mascot(Config cfg) {
         this.cfg = cfg;
+        dev.capri.core.Brain.init(cfg);
+        dev.capri.core.Commands.notifier = m -> SwingUtilities.invokeLater(() -> say(m));
         setAlwaysOnTop(true);
         setBackground(new Color(0, 0, 0, 0));
         // macOS: a transparent window re-computes its drop shadow on every repaint, which flashes violently.
@@ -74,7 +77,7 @@ public final class Mascot extends JWindow {
                     g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                     int bobY = dragging ? 0 : (int) (Math.sin(t) * 3);
                     g2.drawImage(img, (w - dw) / 2, h - dh + bobY, dw, dh, null);
-                } else draw(g2, w, h, t);
+                } else drawHint(g2, w, h);
                 g2.dispose();
                 Graphics2D out = (Graphics2D) g.create();
                 out.setComposite(AlphaComposite.Src);
@@ -86,34 +89,26 @@ public final class Mascot extends JWindow {
         canvas.setBackground(new Color(0, 0, 0, 0));
         setContentPane(canvas);
 
-        JPopupMenu menu = new JPopupMenu();
-        JMenuItem open = new JMenuItem("Open console");
-        open.addActionListener(e -> openConsole());
-        JMenu art = new JMenu("Capri art");
+        JPopupMenu menu = NeonMenu.popup();
+        JMenu art = NeonMenu.submenu("Capri art");
         for (int i = 0; i < POSE_NAMES.length; i++) {
             final String pose = POSE_NAMES[i];
-            JMenuItem it = new JMenuItem("Set " + POSE_LABELS[i] + " images...");
-            it.addActionListener(e -> choosePose(pose, POSE_LABELS[java.util.Arrays.asList(POSE_NAMES).indexOf(pose)]));
-            art.add(it);
+            art.add(NeonMenu.item("Set " + POSE_LABELS[i] + "...", () -> choosePose(pose, POSE_LABELS[java.util.Arrays.asList(POSE_NAMES).indexOf(pose)])));
         }
-        art.addSeparator();
-        JMenuItem resetArt = new JMenuItem("Reset all art to default");
-        resetArt.addActionListener(e -> resetArt());
-        art.add(resetArt);
-        JCheckBoxMenuItem perchItem = new JCheckBoxMenuItem("Perch on a window (pose)");
-        perchItem.addActionListener(e -> { perching = perchItem.isSelected(); lastActive = System.currentTimeMillis(); });
-        JCheckBoxMenuItem musicItem = new JCheckBoxMenuItem("Listening to music (pose)");
-        musicItem.addActionListener(e -> { music = musicItem.isSelected(); lastActive = System.currentTimeMillis(); });
-        menu.add(perchItem);
-        menu.add(musicItem);
-        JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute blips");
-        mute.addActionListener(e -> dev.capri.voice.Blip.setMuted(mute.isSelected()));
-        JMenuItem quit = new JMenuItem("Quit Capri");
-        quit.addActionListener(e -> System.exit(0));
-        menu.add(open);
+        art.add(NeonMenu.separator());
+        art.add(NeonMenu.item("Remove all my art", this::resetArt));
+        JCheckBoxMenuItem[] perchItem = new JCheckBoxMenuItem[1], musicItem = new JCheckBoxMenuItem[1], mute = new JCheckBoxMenuItem[1];
+        perchItem[0] = NeonMenu.check("Perch on a window", () -> { perching = perchItem[0].isSelected(); lastActive = System.currentTimeMillis(); });
+        musicItem[0] = NeonMenu.check("Listening to music", () -> { music = musicItem[0].isSelected(); lastActive = System.currentTimeMillis(); });
+        mute[0] = NeonMenu.check("Mute blips", () -> dev.capri.voice.Blip.setMuted(mute[0].isSelected()));
+        menu.add(NeonMenu.item("Open console", this::openConsole));
         menu.add(art);
-        menu.add(mute);
-        menu.add(quit);
+        menu.add(perchItem[0]);
+        menu.add(musicItem[0]);
+        menu.add(mute[0]);
+        menu.add(NeonMenu.item(cfg.hasAi() ? "Change AI / settings..." : "Connect an AI...", () -> { dispose(); new SetupWizard(cfg, false).setVisible(true); }));
+        menu.add(NeonMenu.separator());
+        menu.add(NeonMenu.item("Quit Capri", () -> System.exit(0)));
 
         MouseAdapter m = new MouseAdapter() {
             Point start; boolean dragged;
@@ -155,7 +150,7 @@ public final class Mascot extends JWindow {
                 talkPhase += 1;
                 if (shown >= bt.length()) bubbleUntil = System.currentTimeMillis() + 2500 + bt.length() * 40L;
             }
-            int sig = (int) (Math.sin(t) * 3) * 1000 + (int) ((now / 160) % 97) + (shown << 8) + (dragging ? 1 : 0) + (int) (talkPhase * 31);
+            int sig = (int) (Math.sin(t) * 3) * 1000 + peekFrameKey(now) + (shown << 8) + (dragging ? 1 : 0) + (int) (talkPhase * 31);
             if (sig != lastSig || now < glitchUntil + 200) { lastSig = sig; canvas.repaint(); }
         }).start();
     }
@@ -173,6 +168,8 @@ public final class Mascot extends JWindow {
         var loaded = PoseStore.load();
         poses.clear();
         poses.putAll(loaded);
+        timings.clear();
+        for (String n : PoseStore.NAMES) timings.put(n, PoseStore.timing(n));
         if (!poses.containsKey("idle")) {
             try {
                 java.nio.file.Path legacy = Config.dir().resolve("capri.png");
@@ -185,6 +182,28 @@ public final class Mascot extends JWindow {
     }
 
     /** Current pose by state: drag > happy > talk > idle; missing poses fall back to idle, then the built-in drawing. */
+    private volatile int curFrameKey;
+
+    /** Cheap signature of which animation frame is current, so we repaint exactly when it changes. */
+    private int peekFrameKey(long now) {
+        String pose = dragging ? "drag" : now < happyUntil ? "happy" : shown < bubble.length() ? "talk"
+                : music ? "music" : perching ? "perch" : now - lastActive > 90000 ? "sleep" : now < glitchUntil ? "glitch" : "idle";
+        if (!poses.containsKey(pose)) pose = "idle";
+        var f = poses.get(pose);
+        return f == null ? 0 : pose.hashCode() * 131 + frameIndex(pose, f.size(), now);
+    }
+
+    /** Picks the frame for the current time, using each frame's own duration when known (else ~6 fps). */
+    private int frameIndex(String pose, int n, long now) {
+        int[] ms = timings.get(pose);
+        if (ms == null || ms.length != n) return (int) ((now / 160) % n);
+        long total = 0;
+        for (int v : ms) total += v;
+        long t = now % Math.max(1, total);
+        for (int i = 0; i < n; i++) { if (t < ms[i]) return i; t -= ms[i]; }
+        return n - 1;
+    }
+
     private java.awt.image.BufferedImage currentFrame() {
         long now = System.currentTimeMillis();
         boolean talking = shown < bubble.length();
@@ -196,10 +215,11 @@ public final class Mascot extends JWindow {
                 : perching ? "perch"
                 : now - lastActive > 90000 ? "sleep"
                 : now < glitchUntil ? "glitch" : "idle";
+        if (!poses.containsKey(pose)) pose = "idle";
         var frames = poses.get(pose);
-        if (frames == null) frames = poses.get("idle");
         if (frames == null || frames.isEmpty()) return null;
-        int idx = (int) ((System.currentTimeMillis() / 160) % frames.size());   // ~6 fps flipbook
+        int idx = frameIndex(pose, frames.size(), now);
+        curFrameKey = pose.hashCode() * 131 + idx;
         return frames.get(idx);
     }
 
@@ -214,7 +234,7 @@ public final class Mascot extends JWindow {
     private void resetArt() {
         PoseStore.resetAll();
         loadArt();
-        say("Back to my original look.");
+        say("Art removed. Add some new images from the Capri art menu!");
     }
 
     private void startListening() {
@@ -262,86 +282,12 @@ public final class Mascot extends JWindow {
         }
     }
 
-    /** Original stylised character: neon bob, visor, cropped jacket, hand-on-hip pose. */
-    static void draw(Graphics2D g, int w, int h, double t) {
-        double bob = Math.sin(t) * 3;
-        g.translate(w / 2.0, 0);
-        g.translate(0, bob);
-
-        Color skin = new Color(0xF2C2A8), jacket = new Color(0x1B1033), pink = Theme.PINK, cyan = Theme.CYAN;
-        double glow = 0.6 + 0.4 * Math.sin(t * 2);
-
-        // soft neon aura
-        for (int i = 6; i >= 1; i--) {
-            g.setColor(new Color(255, 42, 109, 6));
-            g.fill(new Ellipse2D.Double(-95 - i * 5, 40 - i * 5, 190 + i * 10, 330 + i * 10));
-        }
-        // legs
-        g.setColor(new Color(0x0E0820));
-        g.fill(new RoundRectangle2D.Double(-34, 235, 28, 120, 14, 14));
-        g.fill(new RoundRectangle2D.Double(8, 235, 28, 120, 14, 14));
-        g.setColor(cyan);
-        g.setStroke(new BasicStroke(2f));
-        g.draw(new Line2D.Double(-20, 245, -20, 340));
-        g.draw(new Line2D.Double(22, 245, 22, 340));
-        // boots
-        g.setColor(pink);
-        g.fill(new RoundRectangle2D.Double(-40, 345, 40, 18, 10, 10));
-        g.fill(new RoundRectangle2D.Double(4, 345, 40, 18, 10, 10));
-        // torso (jacket)
-        Path2D torso = new Path2D.Double();
-        torso.moveTo(-48, 120); torso.lineTo(48, 120); torso.lineTo(40, 245); torso.lineTo(-40, 245); torso.closePath();
-        g.setColor(jacket); g.fill(torso);
-        g.setColor(pink); g.setStroke(new BasicStroke(2.5f)); g.draw(torso);
-        g.setColor(cyan);
-        g.draw(new Line2D.Double(0, 125, 0, 242));
-        // crop-top midriff
-        g.setColor(skin);
-        g.fill(new Rectangle2D.Double(-30, 200, 60, 22));
-        // back arm (relaxed)
-        g.setColor(jacket);
-        g.fill(new RoundRectangle2D.Double(-70, 122, 26, 100, 20, 20));
-        g.setColor(skin); g.fill(new Ellipse2D.Double(-68, 215, 22, 22));
-        // front arm: hand on hip
-        Path2D arm = new Path2D.Double();
-        arm.moveTo(44, 124); arm.lineTo(70, 150); arm.lineTo(52, 205); arm.lineTo(36, 190); arm.closePath();
-        g.setColor(jacket); g.fill(arm);
-        g.setColor(pink); g.draw(arm);
-        g.setColor(skin); g.fill(new Ellipse2D.Double(32, 188, 22, 22));
-        // collar
-        g.setColor(pink);
-        g.fill(new Rectangle2D.Double(-30, 112, 60, 10));
-        // neck + head
-        g.setColor(skin);
-        g.fill(new Rectangle2D.Double(-9, 96, 18, 20));
-        // back hair
-        g.setColor(new Color(0x2A0F4F));
-        g.fill(new RoundRectangle2D.Double(-46, 24, 92, 100, 60, 60));
-        g.setColor(skin);
-        g.fill(new Ellipse2D.Double(-34, 32, 68, 78));
-        // bob fringe (two-tone)
-        Path2D fringe = new Path2D.Double();
-        fringe.moveTo(-42, 70); fringe.curveTo(-44, 20, 44, 20, 42, 70);
-        fringe.lineTo(30, 52); fringe.lineTo(12, 64); fringe.lineTo(-8, 50); fringe.lineTo(-28, 62); fringe.closePath();
-        g.setColor(pink); g.fill(fringe);
-        g.setColor(cyan);
-        g.fill(new RoundRectangle2D.Double(-46, 55, 12, 62, 10, 10));   // cyan side lock
-        g.setColor(pink);
-        g.fill(new RoundRectangle2D.Double(34, 55, 12, 56, 10, 10));
-        // visor
-        g.setColor(new Color(10, 6, 20));
-        g.fill(new RoundRectangle2D.Double(-34, 66, 68, 18, 14, 14));
-        g.setColor(new Color(5, 217, 232, (int) (150 + 100 * glow)));
-        g.fill(new RoundRectangle2D.Double(-30, 69, 60, 12, 10, 10));
-        g.setColor(Color.WHITE);
-        g.fill(new Rectangle2D.Double(-22, 72, 16, 2));
-        // smile
-        g.setColor(new Color(0xC2185B));
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new Arc2D.Double(-9, 90, 18, 10, 200, 140, Arc2D.OPEN));
-        // earring / neon accent
-        g.setColor(Theme.YELLOW);
-        g.fill(new Ellipse2D.Double(-40, 88, 6, 6));
+    /** Capri ships with no artwork: until the user adds some, show a hint. */
+    static void drawHint(Graphics2D g, int w, int h) {
+        g.setFont(Theme.MONO_BOLD.deriveFont(13f));
+        g.setColor(Theme.PINK);
+        String[] l = {"No art yet!", "Right-click me >", "Capri art"};
+        for (int i = 0; i < l.length; i++) g.drawString(l[i], 20, h - 90 + i * 18);
     }
 
     public static void main(String[] a) { }

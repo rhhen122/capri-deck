@@ -9,7 +9,15 @@ import java.awt.GraphicsEnvironment;
 import java.util.List;
 
 public final class Main {
+    public static java.awt.Image ICON;
+
     public static void main(String[] args) {
+        try {
+            java.awt.Image icon = javax.imageio.ImageIO.read(Main.class.getResource("/icon.png"));
+            if (java.awt.Taskbar.isTaskbarSupported() && java.awt.Taskbar.getTaskbar().isSupported(java.awt.Taskbar.Feature.ICON_IMAGE))
+                java.awt.Taskbar.getTaskbar().setIconImage(icon);
+            ICON = icon;
+        } catch (Throwable ignored) { }
         List<String> a = List.of(args);
         if (a.contains("--help") || a.contains("-h")) {
             System.out.println(CliSetup.HELP);
@@ -44,9 +52,12 @@ public final class Main {
         boolean force = a.contains("--setup");
         SwingUtilities.invokeLater(() -> {
             Theme.install();
-            if (cfg.isConfigured() && !force) {
+            if (cfg.isConfigured() && dev.capri.ui.PoseStore.hasArt() && !force) {
                 new dev.capri.ui.Mascot(cfg).setVisible(true);
-            } else new SetupWizard(cfg).setVisible(true);
+            } else {
+                SetupWizard w = new SetupWizard(cfg);
+                w.setVisible(true);
+            }
         });
     }
 }

@@ -86,9 +86,14 @@ public final class VoiceListener {
             if (cb != null) cb.accept("", "Yes? I'm listening.");
         } else {
             System.out.println("> COMMAND: " + cmd.get());
-            String reply = dev.capri.core.Commands.run(cmd.get());
-            System.out.println(reply);
-            if (cb != null) cb.accept(cmd.get(), reply);
+            final String c = cmd.get();
+            Thread t = new Thread(() -> {
+                String reply = dev.capri.core.Brain.reply(c);
+                System.out.println(reply);
+                if (cb != null) cb.accept(c, reply);
+            }, "capri-brain");
+            t.setDaemon(true);
+            t.start();
         }
     }
 

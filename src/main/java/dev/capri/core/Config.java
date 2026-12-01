@@ -15,6 +15,8 @@ public final class Config {
     public String credential;
     /** True when the user chose basic (non-AI) commands only. */
     public boolean basicOnly;
+    /** Optional model override (blank = automatic). */
+    public String model = "";
 
     public static Path dir() {
         String os = System.getProperty("os.name", "").toLowerCase();
@@ -39,6 +41,7 @@ public final class Config {
                 if (prov != null) c.provider = Provider.valueOf(prov);
                 c.credential = p.getProperty("credential");
                 c.basicOnly = Boolean.parseBoolean(p.getProperty("basicOnly", "false"));
+                c.model = p.getProperty("model", "");
             } catch (IOException | IllegalArgumentException ignored) { }
         }
         return c;
@@ -50,6 +53,7 @@ public final class Config {
         if (provider != null) p.setProperty("provider", provider.name());
         if (credential != null) p.setProperty("credential", credential);
         p.setProperty("basicOnly", Boolean.toString(basicOnly));
+        p.setProperty("model", model == null ? "" : model);
         Path f = file();
         try (var out = Files.newOutputStream(f)) {
             p.store(out, "Capri Deck config");

@@ -22,6 +22,7 @@ public final class ConnectionTester {
                         .header("anthropic-version", "2023-06-01");
                 case CHATGPT -> b.uri(URI.create("https://api.openai.com/v1/models"))
                         .header("Authorization", "Bearer " + credential);
+                case OLLAMA -> b.uri(URI.create("http://localhost:11434/api/tags"));
                 case COPILOT -> b.uri(URI.create("https://api.github.com/user"))
                         .header("Authorization", "Bearer " + credential)
                         .header("Accept", "application/vnd.github+json");
@@ -35,7 +36,8 @@ public final class ConnectionTester {
             Thread.currentThread().interrupt();
             return new Result(false, "INTERRUPTED");
         } catch (Exception e) {
-            return new Result(false, "NO SIGNAL // " + e.getClass().getSimpleName());
+            return new Result(false, p == Provider.OLLAMA ? "OLLAMA NOT RUNNING // install it from ollama.com and start it"
+                    : "NO SIGNAL // " + e.getClass().getSimpleName());
         }
     }
 }

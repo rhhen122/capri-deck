@@ -33,17 +33,19 @@ The app bundles and the installer include their own Java, so you don't need to i
 
 ## Features
 
-- **Setup wizard** with a custom neon top bar. Connect **Claude**, **ChatGPT** or **GitHub Copilot** (the key is tested before it's saved), or skip it for basic mode.
+- **Setup wizard** with a custom neon top bar. Capri has **no built-in art**, so the first thing you do is upload her images. Then paste any API key (Claude, ChatGPT or GitHub token, auto-detected), pick a local **Ollama**, or skip AI.
+- **Real AI chat** with Claude, ChatGPT, GitHub Models or Ollama. Built-in commands run first; start a message with `ask ` to force the AI.
+- **Neon right-click menu** that matches the setup window. No terminal needed: change or connect an AI from the menu any time.
 - **Desktop mascot.** Capri sits in the bottom-right corner: transparent, always on top, draggable. Click for the console, right-click for the menu.
 - **Text box + blips.** Replies type out one letter at a time with a short synthesized chirp, like a visual novel, and she bounces while she talks. No audio files and no system voice. Mute it from the right-click menu.
 - **"Hey Capri" voice commands**, fully offline via [Vosk](https://alphacephei.com/vosk/) (~40 MB model downloaded on first run).
-- **Basic mode (no AI):** `help`, `time`, `date`, `open <app or url>`, `search <text>`, `about`, `quit`.
+- **30+ offline commands (no AI):** calculator, timers, notes and to-dos, web/YouTube/Wikipedia/Maps search, weather, volume (macOS), screenshot, lock screen, battery, system info, public IP, coin/dice/random numbers, open apps or URLs, and more. Say `help` for the list.
 - **Eight poses you can customise**, with animation (below).
 - **Text-only CLI** for terminals and headless machines.
 
 ## Custom art
 
-The built-in Capri is an original drawing. This repo ships **no** official *Cyberpunk: Edgerunners* artwork, because it's copyrighted by Studio Trigger and CD Projekt. Bring images you have the right to use.
+Capri Deck ships with **no character art at all**: the app asks you to upload your own images before she appears. This repo contains **no** official *Cyberpunk: Edgerunners* artwork, because it's copyrighted by Studio Trigger and CD Projekt. Bring images you have the right to use.
 
 Set them in the setup window (**Customize art** on the last screen) or any time from right-click Capri > **Capri art**.
 
@@ -58,11 +60,11 @@ Set them in the setup window (**Customize art** on the last screen) or any time 
 | Listening to your music | right-click > **Listening to music (pose)** |
 | Happy | a moment after you click her |
 
-- **Formats:** PNG, JPG, GIF (first frame only), and WebP, including animated WebP (every frame is used).
+- **Formats:** PNG, JPG, GIF (first frame only), and WebP, including animated WebP. Animated WebP frames are composited onto the full canvas and keep their own frame timing, so partial-frame animations (like the capri-desktop ones) play smoothly.
 - **Animation:** select several files for one pose and they play in filename order at about 6 fps (up to 99 frames).
 - **Sprite sheets:** pick one wide image and enter how many equal-width frames it holds, and she cuts it up.
 - **Transparent PNGs** look best. Images scale to fit and keep their proportions.
-- **Storage:** copied to `~/.capri/poses/` (`%APPDATA%\Capri\poses\` on Windows) and never leave your computer. **Reset all** restores the built-in character.
+- **Storage:** copied to `~/.capri/poses/` (`%APPDATA%\Capri\poses\` on Windows) and never leave your computer. **Remove all my art** returns you to the setup wizard.
 
 Perching and music are manual toggles for now. She doesn't yet detect your windows or what's playing.
 
@@ -72,7 +74,8 @@ Perching and music are manual toggles for now. She doesn't yet detect your windo
 |---|---|---|
 | Claude (Anthropic) | API key | `GET /v1/models` |
 | ChatGPT (OpenAI) | API key | `GET /v1/models` |
-| GitHub Copilot | GitHub token | `GET /user` (token check only, chat comes later) |
+| GitHub Models | GitHub token | `GET /user`, chat via `models.github.ai` |
+| Ollama (local) | none | `http://localhost:11434` |
 
 Credentials are saved in `~/.capri/config.properties` (`%APPDATA%\Capri` on Windows) as a **plain file**, restricted to your user on macOS. OS keychain storage is planned.
 
@@ -99,13 +102,15 @@ mvn package
 java -jar target/capri-deck-*.jar
 ```
 
-Releases are built by GitHub Actions: pushing a tag like `v0.9.0-beta` builds the macOS app, the Windows installer and zip, and the jar, and attaches them to a pre-release.
+Releases are built by GitHub Actions: pushing a tag like `v0.10.0-beta` builds the macOS app, the Windows installer and zip, and the jar, and attaches them to a pre-release.
 
 ## Known limitations
 
 - Windows builds are produced by CI and haven't been tested by hand. Please report problems.
 - The app isn't code-signed, so macOS Gatekeeper and Windows SmartScreen will warn.
 - The mascot flicker fix (off-screen drawing, no window shadow) is confirmed on screenshots only. Tell me if she still flickers.
+- The new setup wizard, AI chat and the right-click menu have been checked in rendered screenshots and offline command tests only; the AI chat calls haven't been tried against live services.
+- The app icon is a placeholder neon "C"; the Windows icon hasn't been seen on Windows.
 - Live microphone voice, the blip sound and some poses (dragged, happy) haven't been exercised on every machine.
 
 ## AI disclosure
