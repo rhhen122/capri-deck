@@ -71,7 +71,10 @@ public final class VoiceListener {
         Optional<String> cmd = WakeWord.extract(heard);
         if (cmd.isEmpty()) return;
         if (cmd.get().isEmpty()) System.out.println("> CAPRI: yes? (wake word heard, no command)");
-        else System.out.println("> COMMAND: " + cmd.get());
+        else {
+            System.out.println("> COMMAND: " + cmd.get());
+            System.out.println(dev.capri.core.Commands.run(cmd.get()));
+        }
     }
 
     private static String text(String json) {

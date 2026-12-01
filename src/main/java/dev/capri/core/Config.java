@@ -13,6 +13,8 @@ import java.util.Properties;
 public final class Config {
     public Provider provider;
     public String credential;
+    /** True when the user chose basic (non-AI) commands only. */
+    public boolean basicOnly;
 
     public static Path dir() {
         String os = System.getProperty("os.name", "").toLowerCase();
@@ -23,7 +25,8 @@ public final class Config {
 
     private static Path file() { return dir().resolve("config.properties"); }
 
-    public boolean isConfigured() { return provider != null && credential != null && !credential.isBlank(); }
+    public boolean hasAi() { return provider != null && credential != null && !credential.isBlank(); }
+    public boolean isConfigured() { return basicOnly || hasAi(); }
 
     public static Config load() {
         Config c = new Config();
@@ -35,6 +38,7 @@ public final class Config {
                 String prov = p.getProperty("provider");
                 if (prov != null) c.provider = Provider.valueOf(prov);
                 c.credential = p.getProperty("credential");
+                c.basicOnly = Boolean.parseBoolean(p.getProperty("basicOnly", "false"));
             } catch (IOException | IllegalArgumentException ignored) { }
         }
         return c;
@@ -43,8 +47,9 @@ public final class Config {
     public void save() throws IOException {
         Files.createDirectories(dir());
         Properties p = new Properties();
-        p.setProperty("provider", provider.name());
-        p.setProperty("credential", credential);
+        if (provider != null) p.setProperty("provider", provider.name());
+        if (credential != null) p.setProperty("credential", credential);
+        p.setProperty("basicOnly", Boolean.toString(basicOnly));
         Path f = file();
         try (var out = Files.newOutputStream(f)) {
             p.store(out, "Capri Deck config");

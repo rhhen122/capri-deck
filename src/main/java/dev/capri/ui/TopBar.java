@@ -14,15 +14,15 @@ public final class TopBar extends JPanel {
         setPreferredSize(new Dimension(0, 36));
         setOpaque(false);
 
-        JLabel title = new JLabel("  \u25E2\u25E4 CAPRI DECK  //  SETUP");
+        JLabel title = new JLabel("  CAPRI DECK  //  SETUP");
         title.setFont(Theme.MONO_BOLD);
         title.setForeground(Theme.CYAN);
         add(title, BorderLayout.WEST);
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 4));
         controls.setOpaque(false);
-        controls.add(control("\u2013", Theme.CYAN, () -> frame.setState(Frame.ICONIFIED)));
-        controls.add(control("\u2715", Theme.PINK, frame::dispose));
+        controls.add(control(false, Theme.CYAN, () -> frame.setState(Frame.ICONIFIED)));
+        controls.add(control(true, Theme.PINK, frame::dispose));
         add(controls, BorderLayout.EAST);
 
         MouseAdapter drag = new MouseAdapter() {
@@ -38,18 +38,27 @@ public final class TopBar extends JPanel {
         title.addMouseMotionListener(drag);
     }
 
-    private static JButton control(String glyph, Color c, Runnable action) {
-        JButton b = new JButton(glyph) {
+    /** Window button drawn as vector shapes (minimise bar or close cross), no font glyphs. */
+    private static JButton control(boolean close, Color c, Runnable action) {
+        JButton b = new JButton() {
             @Override protected void paintComponent(Graphics g) {
-                if (getModel().isRollover()) {
-                    g.setColor(c);
-                    g.fillRect(0, 0, getWidth(), getHeight());
-                    setForeground(Theme.BG);
-                } else setForeground(c);
-                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+                boolean hot = getModel().isRollover();
+                if (hot) { g2.setColor(c); g2.fillRect(0, 0, getWidth(), getHeight()); }
+                g2.setColor(hot ? Theme.BG : c);
+                g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
+                int cx = getWidth() / 2, cy = getHeight() / 2, r = 5;
+                if (close) {
+                    g2.drawLine(cx - r, cy - r, cx + r, cy + r);
+                    g2.drawLine(cx - r, cy + r, cx + r, cy - r);
+                } else {
+                    g2.drawLine(cx - r, cy + 3, cx + r, cy + 3);
+                }
+                g2.dispose();
             }
         };
-        b.setFont(Theme.MONO_BOLD);
         b.setPreferredSize(new Dimension(34, 26));
         b.setContentAreaFilled(false);
         b.setBorderPainted(false);

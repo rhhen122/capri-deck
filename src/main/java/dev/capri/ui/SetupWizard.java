@@ -46,8 +46,8 @@ public final class SetupWizard extends JFrame {
         setContentPane(frame);
 
         if (alreadyConfigured) {
-            doneText.setText("<html>CAPRI ONLINE<br><br>Linked to " + cfg.provider.label
-                    + ".<br>Run with --setup to reconfigure.</html>");
+            doneText.setText("<html>CAPRI ONLINE<br><br>" + (cfg.hasAi() ? "Linked to " + cfg.provider.label
+                    : "Basic commands only (no AI)") + ".<br>Run with --setup to reconfigure.</html>");
             cards.show(root, "done");
         }
     }
@@ -71,22 +71,27 @@ public final class SetupWizard extends JFrame {
     }
 
     private JPanel welcome() {
-        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.1.0-beta");
+        Theme.GridPanel p = page("CAPRI_", "// personal AI companion  //  v0.3.0-beta");
         JLabel body = Theme.label("<html>Wake up, choomba.<br><br>"
                 + "This setup jacks Capri into the AI of your choice:<br>"
                 + "&nbsp;&nbsp;&gt; Claude (Anthropic)<br>"
                 + "&nbsp;&nbsp;&gt; ChatGPT (OpenAI)<br>"
                 + "&nbsp;&nbsp;&gt; GitHub Copilot</html>", Theme.YELLOW, Theme.MONO);
         p.add(body, BorderLayout.CENTER);
+        JLabel note = Theme.label("<html>// built with AI assistance (see README)</html>", Theme.DIM, Theme.MONO.deriveFont(12f));
         JButton next = Theme.button("Initialize", Theme.PINK);
         next.addActionListener(e -> cards.show(root, "pick"));
-        p.add(footer(next), BorderLayout.SOUTH);
+        JPanel south = new JPanel(new BorderLayout());
+        south.setOpaque(false);
+        south.add(note, BorderLayout.WEST);
+        south.add(footer(next), BorderLayout.EAST);
+        p.add(south, BorderLayout.SOUTH);
         return p;
     }
 
     private JPanel pick() {
         Theme.GridPanel p = page("SELECT NEURAL LINK", "// choose your AI provider");
-        JPanel list = new JPanel(new GridLayout(3, 1, 0, 12));
+        JPanel list = new JPanel(new GridLayout(4, 1, 0, 12));
         list.setOpaque(false);
         Color[] colors = {Theme.PINK, Theme.CYAN, Theme.YELLOW};
         for (Provider pr : Provider.values()) {
@@ -103,6 +108,17 @@ public final class SetupWizard extends JFrame {
             });
             list.add(b);
         }
+        JButton basic = Theme.button("Skip  //  basic commands only (no AI)", Theme.DIM);
+        basic.addActionListener(e -> {
+            try {
+                cfg.basicOnly = true;
+                cfg.save();
+                doneText.setText("<html>BASIC MODE<br><br>No AI connected. Try:<br>java -jar capri-deck.jar --shell<br>"
+                        + "(type 'help' for commands)</html>");
+                cards.show(root, "done");
+            } catch (IOException ex) { doneText.setText("Save failed: " + ex.getMessage()); cards.show(root, "done"); }
+        });
+        list.add(basic);
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.setOpaque(false);
         wrap.setBorder(BorderFactory.createEmptyBorder(16, 0, 16, 0));
@@ -172,6 +188,7 @@ public final class SetupWizard extends JFrame {
                         status.setText("> " + r.message());
                         return;
                     }
+                    cfg.basicOnly = false;
                     cfg.provider = pr;
                     cfg.credential = cred;
                     cfg.save();

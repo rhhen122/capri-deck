@@ -15,6 +15,14 @@ public final class Main {
             System.out.println(CliSetup.HELP);
             return;
         }
+        if (a.contains("--about")) {
+            System.out.println(CliSetup.ABOUT);
+            return;
+        }
+        if (a.contains("--shell")) {
+            dev.capri.core.Commands.shell();
+            return;
+        }
         if (a.contains("--voice")) {
             dev.capri.voice.VoiceListener.runMic();
             return;

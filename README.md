@@ -2,7 +2,17 @@
 
 A neon-soaked desktop assistant for **macOS** and **Windows**, written in Java 21 (Swing, Microsoft Build of OpenJDK) and built with Maven.
 
-**Status: 0.2.0-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
+**Status: 0.3.0-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
+
+## AI disclosure
+This project was built with the assistance of AI (an AI coding agent), directed and published by Roky Henderson. It is beta software: review the code before trusting it with credentials.
+
+## Basic mode (no AI)
+Capri works without any AI provider. Choose "Skip" in setup, or just run:
+```
+java -jar target/capri-deck-0.3.0-beta.jar --shell
+```
+Commands: `help`, `time`, `date`, `open <app or url>`, `search <text>`, `about`, `quit`. The same commands work by voice: "Hey Capri, open calculator".
 
 ## Providers
 | Provider | Credential | Verified via |
@@ -18,11 +28,11 @@ Requires JDK 21 (Microsoft Build of OpenJDK recommended).
 
 ```
 mvn package
-java -jar target/capri-deck-0.2.0-beta.jar
-java -jar target/capri-deck-0.2.0-beta.jar --setup   # re-run setup
-java -jar target/capri-deck-0.2.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
-java -jar target/capri-deck-0.2.0-beta.jar --voice   # say "Hey Capri" + a command
-java -jar target/capri-deck-0.2.0-beta.jar --help
+java -jar target/capri-deck-0.3.0-beta.jar
+java -jar target/capri-deck-0.3.0-beta.jar --setup   # re-run setup
+java -jar target/capri-deck-0.3.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
+java -jar target/capri-deck-0.3.0-beta.jar --voice   # say "Hey Capri" + a command
+java -jar target/capri-deck-0.3.0-beta.jar --help
 ```
 
 ## Voice ("Hey Capri")
