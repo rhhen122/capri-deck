@@ -23,6 +23,16 @@ public final class VoiceListener {
     private static final String MODEL_URL = "https://alphacephei.com/vosk/models/" + MODEL_NAME + ".zip";
     private static final float RATE = 16000f;
 
+    /** Receives (command, reply) for every recognised "Hey Capri". command is empty for wake word only. */
+    public static volatile java.util.function.BiConsumer<String, String> onCommand;
+
+    public static Thread startBackground() {
+        Thread t = new Thread(VoiceListener::runMic, "capri-voice");
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
     public static void runMic() {
         try (Model model = loadModel()) {
             AudioFormat fmt = new AudioFormat(RATE, 16, 1, true, false);
@@ -41,10 +51,10 @@ public final class VoiceListener {
         } catch (LineUnavailableException e) {
             System.err.println("Microphone unavailable. Check permissions (macOS: System Settings > Privacy > Microphone, "
                     + "enable your terminal; Windows: Settings > Privacy > Microphone).");
-            System.exit(1);
+            if (onCommand == null) System.exit(1);
         } catch (Exception e) {
             System.err.println("Voice error: " + e);
-            System.exit(1);
+            if (onCommand == null) System.exit(1);
         }
     }
 
@@ -70,10 +80,15 @@ public final class VoiceListener {
         if (System.getenv("CAPRI_DEBUG") != null) System.out.println("heard: " + heard);
         Optional<String> cmd = WakeWord.extract(heard);
         if (cmd.isEmpty()) return;
-        if (cmd.get().isEmpty()) System.out.println("> CAPRI: yes? (wake word heard, no command)");
-        else {
+        var cb = onCommand;
+        if (cmd.get().isEmpty()) {
+            System.out.println("> CAPRI: yes?");
+            if (cb != null) cb.accept("", "Yes? I'm listening.");
+        } else {
             System.out.println("> COMMAND: " + cmd.get());
-            System.out.println(dev.capri.core.Commands.run(cmd.get()));
+            String reply = dev.capri.core.Commands.run(cmd.get());
+            System.out.println(reply);
+            if (cb != null) cb.accept(cmd.get(), reply);
         }
     }
 

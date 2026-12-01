@@ -8,7 +8,9 @@ import java.awt.*;
 
 /** Main Capri window: a neon console that runs basic commands. */
 public final class DeckWindow extends JFrame {
-    public DeckWindow(Config cfg) {
+    public DeckWindow(Config cfg) { this(cfg, null); }
+
+    public DeckWindow(Config cfg, java.util.function.Consumer<String> onReply) {
         setUndecorated(true);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(760, 520);
@@ -39,6 +41,7 @@ public final class DeckWindow extends JFrame {
             if (line.equalsIgnoreCase("quit") || line.equalsIgnoreCase("exit")) { dispose(); return; }
             out.append("capri> " + line + "\n");
             String res = Commands.run(line);
+            if (onReply != null && !res.isEmpty()) onReply.accept(res);
             if (!res.isEmpty()) out.append(res + "\n");
             out.setCaretPosition(out.getDocument().getLength());
         });

@@ -14,10 +14,13 @@ import java.awt.geom.*;
  * Click her to open the console; right-click for the menu.
  */
 public final class Mascot extends JWindow {
-    private static final int W = 240, H = 380;
+    private static final int W = 260, H = 450;
     private final Config cfg;
     private DeckWindow console;
     private double t;
+    private volatile String bubble = "";
+    private volatile long bubbleUntil;
+    private volatile boolean muted, listening;
     private java.awt.image.BufferedImage custom;
 
     public Mascot(Config cfg) {
@@ -28,16 +31,14 @@ public final class Mascot extends JWindow {
         Rectangle b = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setLocation(b.x + b.width - W - 16, b.y + b.height - H);
 
-        // Optional user-supplied artwork: ~/.capri/capri.png (transparent PNG recommended).
-        try {
-            java.nio.file.Path img = Config.dir().resolve("capri.png");
-            if (java.nio.file.Files.isRegularFile(img)) custom = javax.imageio.ImageIO.read(img.toFile());
-        } catch (Exception ignored) { }
+        loadArt();
 
         JPanel canvas = new JPanel() {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                paintBubble(g2, getWidth());
+                g2.translate(0, 70);
                 if (custom != null) {
                     double sc = Math.min((double) getWidth() / custom.getWidth(), (double) getHeight() / custom.getHeight());
                     int dw = (int) (custom.getWidth() * sc), dh = (int) (custom.getHeight() * sc);
@@ -53,9 +54,18 @@ public final class Mascot extends JWindow {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem open = new JMenuItem("Open console");
         open.addActionListener(e -> openConsole());
+        JMenuItem art = new JMenuItem("Change Capri art...");
+        art.addActionListener(e -> chooseArt());
+        JMenuItem resetArt = new JMenuItem("Reset to default art");
+        resetArt.addActionListener(e -> resetArt());
+        JCheckBoxMenuItem mute = new JCheckBoxMenuItem("Mute voice");
+        mute.addActionListener(e -> { muted = mute.isSelected(); if (muted) dev.capri.voice.Speaker.stop(); });
         JMenuItem quit = new JMenuItem("Quit Capri");
         quit.addActionListener(e -> System.exit(0));
         menu.add(open);
+        menu.add(art);
+        menu.add(resetArt);
+        menu.add(mute);
         menu.add(quit);
 
         MouseAdapter m = new MouseAdapter() {
@@ -79,16 +89,93 @@ public final class Mascot extends JWindow {
         canvas.addMouseMotionListener(m);
         canvas.setToolTipText("Click: console  |  Right-click: menu  |  Drag: move");
 
+        SwingUtilities.invokeLater(() -> say(cfg.hasAi()
+                ? "Hey! Capri online, linked to " + cfg.provider.label + ". Click me to talk, or say Hey Capri."
+                : "Hey! Capri online. Click me to talk, or say Hey Capri."));
+        startListening();
+
         new Timer(40, e -> { t += 0.04; canvas.repaint(); }).start();
     }
 
     private void openConsole() {
         if (console == null || !console.isDisplayable()) {
-            console = new DeckWindow(cfg);
+            console = new DeckWindow(cfg, this::say);
             console.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         }
         console.setVisible(true);
         console.toFront();
+    }
+
+    private static java.nio.file.Path artPath() { return Config.dir().resolve("capri.png"); }
+
+    private void loadArt() {
+        custom = null;
+        try {
+            if (java.nio.file.Files.isRegularFile(artPath())) custom = javax.imageio.ImageIO.read(artPath().toFile());
+        } catch (Exception ignored) { }
+    }
+
+    /** Let the user upload their own Capri image (PNG/JPG/GIF); it is copied into the Capri config folder. */
+    private void chooseArt() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Choose your Capri art (transparent PNG works best)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(fc.getSelectedFile());
+            if (img == null) { say("I couldn't read that image."); return; }
+            java.nio.file.Files.createDirectories(Config.dir());
+            javax.imageio.ImageIO.write(img, "png", artPath().toFile());
+            loadArt();
+            say("Ooh, new look! I love it.");
+        } catch (Exception ex) {
+            say("Couldn't load that image.");
+        }
+    }
+
+    private void resetArt() {
+        try { java.nio.file.Files.deleteIfExists(artPath()); } catch (Exception ignored) { }
+        loadArt();
+        say("Back to my original look.");
+    }
+
+    private void startListening() {
+        if (listening) return;
+        listening = true;
+        dev.capri.voice.VoiceListener.onCommand = (cmd, reply) -> SwingUtilities.invokeLater(() -> say(reply));
+        dev.capri.voice.VoiceListener.startBackground();
+    }
+
+    /** Show a speech bubble and speak it aloud. */
+    public void say(String text) {
+        String t = text.replaceFirst("^>\\s*", "").trim();
+        if (t.isEmpty()) return;
+        String first = t.contains("\n") ? "Check the console for that one." : t;
+        bubble = first;
+        bubbleUntil = System.currentTimeMillis() + 3000 + first.length() * 60L;
+        if (!muted) dev.capri.voice.Speaker.say(first);
+    }
+
+    private void paintBubble(Graphics2D g, int w) {
+        if (System.currentTimeMillis() > bubbleUntil || bubble.isEmpty()) return;
+        g.setFont(Theme.MONO.deriveFont(12f));
+        FontMetrics fm = g.getFontMetrics();
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String word : bubble.split(" ")) {
+            if (fm.stringWidth(cur + word) > w - 40 && cur.length() > 0) { lines.add(cur.toString().trim()); cur.setLength(0); }
+            cur.append(word).append(' ');
+        }
+        lines.add(cur.toString().trim());
+        if (lines.size() > 4) { lines = new java.util.ArrayList<>(lines.subList(0, 4)); lines.set(3, lines.get(3) + "..."); }
+        int bh = lines.size() * fm.getHeight() + 16;
+        int by = Math.max(2, 64 - bh);
+        Shape box = new RoundRectangle2D.Double(8, by, w - 16, bh, 14, 14);
+        g.setColor(new Color(10, 6, 20, 235)); g.fill(box);
+        g.setColor(Theme.PINK); g.setStroke(new BasicStroke(1.5f)); g.draw(box);
+        g.setColor(Theme.CYAN);
+        int y = by + 8 + fm.getAscent();
+        for (String l : lines) { g.drawString(l, 16, y); y += fm.getHeight(); }
     }
 
     /** Original stylised character: neon bob, visor, cropped jacket, hand-on-hip pose. */

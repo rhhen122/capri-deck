@@ -27,6 +27,8 @@ public final class Commands {
         if (in.isEmpty()) return "";
         String[] parts = in.split("\\s+", 2);
         String arg = parts.length > 1 ? parts[1].trim() : "";
+        String chat = Persona.chat(in);
+        if (chat != null) return "> " + chat;
         switch (parts[0]) {
             case "help": return HELP;
             case "time": case "what": 
@@ -41,7 +43,7 @@ public final class Commands {
                         + URLEncoder.encode(arg, StandardCharsets.UTF_8));
             default: break;
         }
-        return "> Unknown command '" + in + "'. Type 'help'. (AI replies aren't wired up yet in this beta.)";
+        return "> Hmm, I don't know that one yet. Say help to see what I can do.";
     }
 
     private static String open(String target) {
