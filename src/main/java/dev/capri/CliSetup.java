@@ -10,9 +10,9 @@ import java.util.Scanner;
 /** Plain-text setup for terminals / headless machines (no Swing). */
 public final class CliSetup {
     public static final String HELP = """
-            CAPRI DECK 0.1.0-beta
+            CAPRI DECK 0.2.0-beta
 
-            Usage: java -jar capri-deck-0.1.0-beta.jar [option]
+            Usage: java -jar capri-deck-0.2.0-beta.jar [option]
               (no option)   open the graphical setup (falls back to text mode if headless)
               --cli         text-only setup, no UI
               --setup       force graphical setup even if already configured

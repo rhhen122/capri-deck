@@ -2,7 +2,7 @@
 
 A neon-soaked desktop assistant for **macOS** and **Windows**, written in Java 21 (Swing, Microsoft Build of OpenJDK) and built with Maven.
 
-**Status: 0.1.0-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
+**Status: 0.2.0-beta.** Only the setup wizard exists so far: it connects Capri to an AI provider.
 
 ## Providers
 | Provider | Credential | Verified via |
@@ -18,11 +18,11 @@ Requires JDK 21 (Microsoft Build of OpenJDK recommended).
 
 ```
 mvn package
-java -jar target/capri-deck-0.1.0-beta.jar
-java -jar target/capri-deck-0.1.0-beta.jar --setup   # re-run setup
-java -jar target/capri-deck-0.1.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
-java -jar target/capri-deck-0.1.0-beta.jar --voice   # say "Hey Capri" + a command
-java -jar target/capri-deck-0.1.0-beta.jar --help
+java -jar target/capri-deck-0.2.0-beta.jar
+java -jar target/capri-deck-0.2.0-beta.jar --setup   # re-run setup
+java -jar target/capri-deck-0.2.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
+java -jar target/capri-deck-0.2.0-beta.jar --voice   # say "Hey Capri" + a command
+java -jar target/capri-deck-0.2.0-beta.jar --help
 ```
 
 ## Voice ("Hey Capri")
