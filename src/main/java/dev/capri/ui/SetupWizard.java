@@ -27,8 +27,9 @@ public final class SetupWizard extends JFrame {
     public SetupWizard(Config cfg, boolean alreadyConfigured) {
         super("CAPRI DECK // SETUP");
         this.cfg = cfg;
+        setUndecorated(true);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(720, 520);
+        setSize(720, 540);
         setLocationRelativeTo(null);
         getContentPane().setBackground(Theme.BG);
 
@@ -37,7 +38,12 @@ public final class SetupWizard extends JFrame {
         root.add(pick(), "pick");
         root.add(auth(), "auth");
         root.add(done(), "done");
-        setContentPane(root);
+        JPanel frame = new JPanel(new BorderLayout());
+        frame.setBackground(Theme.BG);
+        frame.setBorder(BorderFactory.createLineBorder(Theme.PINK, 1));
+        frame.add(new TopBar(this), BorderLayout.NORTH);
+        frame.add(root, BorderLayout.CENTER);
+        setContentPane(frame);
 
         if (alreadyConfigured) {
             doneText.setText("<html>CAPRI ONLINE<br><br>Linked to " + cfg.provider.label

@@ -20,7 +20,13 @@ Requires JDK 21 (Microsoft Build of OpenJDK recommended).
 mvn package
 java -jar target/capri-deck-0.1.0-beta.jar
 java -jar target/capri-deck-0.1.0-beta.jar --setup   # re-run setup
+java -jar target/capri-deck-0.1.0-beta.jar --cli     # text-only mode, no UI (auto if headless)
+java -jar target/capri-deck-0.1.0-beta.jar --voice   # say "Hey Capri" + a command
+java -jar target/capri-deck-0.1.0-beta.jar --help
 ```
+
+## Voice ("Hey Capri")
+`--voice` listens on your microphone, fully offline, using [Vosk](https://alphacephei.com/vosk/) (Apache-2.0). The ~40 MB English model downloads on first run. Say **"Hey Capri, <command>"** and the command is printed. Grant microphone access to your terminal/Java on first use. Beta: commands are recognised but not yet sent to the connected AI.
 
 ## Roadmap
 - Chat window with the connected provider

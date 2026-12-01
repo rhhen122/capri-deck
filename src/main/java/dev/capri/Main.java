@@ -5,18 +5,38 @@ import dev.capri.ui.SetupWizard;
 import dev.capri.ui.Theme;
 
 import javax.swing.SwingUtilities;
+import java.awt.GraphicsEnvironment;
+import java.util.List;
 
 public final class Main {
     public static void main(String[] args) {
-        boolean force = args.length > 0 && args[0].equals("--setup");
+        List<String> a = List.of(args);
+        if (a.contains("--help") || a.contains("-h")) {
+            System.out.println(CliSetup.HELP);
+            return;
+        }
+        if (a.contains("--voice")) {
+            dev.capri.voice.VoiceListener.runMic();
+            return;
+        }
+        int vf = a.indexOf("--voice-file");
+        if (vf >= 0 && a.size() > vf + 1) {
+            dev.capri.voice.VoiceListener.runFile(java.nio.file.Path.of(a.get(vf + 1)));
+            return;
+        }
+        Config cfg = Config.load();
+        if (a.contains("--cli") || GraphicsEnvironment.isHeadless()) {
+            if (cfg.isConfigured() && !a.contains("--setup")) {
+                System.out.println("Already linked to " + cfg.provider.label + ". Use --setup to reconfigure.");
+                return;
+            }
+            CliSetup.run(cfg);
+            return;
+        }
+        boolean force = a.contains("--setup");
         SwingUtilities.invokeLater(() -> {
             Theme.install();
-            Config cfg = Config.load();
-            if (force || !cfg.isConfigured()) {
-                new SetupWizard(cfg).setVisible(true);
-            } else {
-                new SetupWizard(cfg, true).setVisible(true);
-            }
+            new SetupWizard(cfg, cfg.isConfigured() && !force).setVisible(true);
         });
     }
 }
