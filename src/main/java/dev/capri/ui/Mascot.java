@@ -18,6 +18,7 @@ public final class Mascot extends JWindow {
     private final Config cfg;
     private DeckWindow console;
     private double t;
+    private java.awt.image.BufferedImage custom;
 
     public Mascot(Config cfg) {
         this.cfg = cfg;
@@ -27,11 +28,22 @@ public final class Mascot extends JWindow {
         Rectangle b = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setLocation(b.x + b.width - W - 16, b.y + b.height - H);
 
+        // Optional user-supplied artwork: ~/.capri/capri.png (transparent PNG recommended).
+        try {
+            java.nio.file.Path img = Config.dir().resolve("capri.png");
+            if (java.nio.file.Files.isRegularFile(img)) custom = javax.imageio.ImageIO.read(img.toFile());
+        } catch (Exception ignored) { }
+
         JPanel canvas = new JPanel() {
             @Override protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                draw(g2, getWidth(), getHeight(), t);
+                if (custom != null) {
+                    double sc = Math.min((double) getWidth() / custom.getWidth(), (double) getHeight() / custom.getHeight());
+                    int dw = (int) (custom.getWidth() * sc), dh = (int) (custom.getHeight() * sc);
+                    g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    g2.drawImage(custom, (getWidth() - dw) / 2, getHeight() - dh + (int) (Math.sin(t) * 3), dw, dh, null);
+                } else draw(g2, getWidth(), getHeight(), t);
                 g2.dispose();
             }
         };
