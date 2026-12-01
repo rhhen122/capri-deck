@@ -102,7 +102,7 @@ mvn package
 java -jar target/capri-deck-*.jar
 ```
 
-Releases are built by GitHub Actions: pushing a tag like `v0.10.1-beta` builds the macOS app, the Windows installer and zip, and the jar, and attaches them to a pre-release.
+Releases are built by GitHub Actions: pushing a tag like `v0.10.2-beta` builds the macOS app, the Windows installer and zip, and the jar, and attaches them to a pre-release.
 
 ## Known limitations
 

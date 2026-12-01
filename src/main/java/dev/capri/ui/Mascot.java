@@ -83,11 +83,14 @@ public final class Mascot extends JWindow {
                 g2.translate(0, 70 - (shown < bubble.length() ? Math.abs(Math.sin(talkPhase * 0.9)) * 9 : 0));
                 java.awt.image.BufferedImage img = currentFrame();
                 if (img != null) {
-                    double sc = Math.min((double) w / img.getWidth(), (double) h / img.getHeight());
+                    // One scale for the whole animation (its biggest frame), so frames of different sizes don't
+                    // resize; leave room for the 70px the sprite area is shifted down by, so her feet aren't cut off.
+                    int refW = Math.max(refSize[0], img.getWidth()), refH = Math.max(refSize[1], img.getHeight());
+                    double sc = Math.min((double) w / refW, (double) (h - 70) / refH);
                     int dw = (int) (img.getWidth() * sc), dh = (int) (img.getHeight() * sc);
                     g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                     int bobY = dragging ? 0 : (int) (Math.sin(t) * 3);
-                    g2.drawImage(img, (w - dw) / 2, h - dh + bobY, dw, dh, null);
+                    g2.drawImage(img, (w - dw) / 2, h - 70 - dh + bobY, dw, dh, null);
                 } else drawHint(g2, w, h);
                 g2.dispose();
                 Graphics2D out = (Graphics2D) g.create();
@@ -198,6 +201,7 @@ public final class Mascot extends JWindow {
 
     /** Current pose by state: drag > happy > talk > idle; missing poses fall back to idle, then the built-in drawing. */
     private volatile int curFrameKey;
+    private volatile int[] refSize = {1, 1};
 
     /** Cheap signature of which animation frame is current, so we repaint exactly when it changes. */
     private int peekFrameKey(long now) {
@@ -235,6 +239,9 @@ public final class Mascot extends JWindow {
         if (frames == null || frames.isEmpty()) return null;
         int idx = frameIndex(pose, frames.size(), now);
         curFrameKey = pose.hashCode() * 131 + idx;
+        int mw = 0, mh = 0;
+        for (var f : frames) { mw = Math.max(mw, f.getWidth()); mh = Math.max(mh, f.getHeight()); }
+        refSize = new int[]{mw, mh};
         return frames.get(idx);
     }
 
