@@ -48,7 +48,7 @@ public final class PoseStore {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Choose image(s) for: " + label + " (select several for an animation)");
         fc.setMultiSelectionEnabled(true);
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif)", "png", "jpg", "jpeg", "gif"));
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Images (png, jpg, gif, webp)", "png", "jpg", "jpeg", "gif", "webp"));
         if (fc.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION) return -1;
         File[] files = fc.getSelectedFiles();
         Arrays.sort(files);
@@ -56,8 +56,7 @@ public final class PoseStore {
             Files.createDirectories(dir());
             List<BufferedImage> imgs = new ArrayList<>();
             for (File f : files) {
-                BufferedImage im = javax.imageio.ImageIO.read(f);
-                if (im != null && imgs.size() < 99) imgs.add(im);
+                imgs.addAll(readAll(f, 99 - imgs.size()));
             }
             if (imgs.isEmpty()) return 0;
             // A single very wide image is probably a sprite sheet: offer to cut it into equal frames.
@@ -82,6 +81,23 @@ public final class PoseStore {
         } catch (Exception e) {
             return 0;
         }
+    }
+
+    /** Reads every frame of an image (animated WebP gives all its frames; other formats give one). */
+    static List<BufferedImage> readAll(File f, int max) {
+        List<BufferedImage> out = new ArrayList<>();
+        try (javax.imageio.stream.ImageInputStream in = javax.imageio.ImageIO.createImageInputStream(f)) {
+            java.util.Iterator<javax.imageio.ImageReader> it = javax.imageio.ImageIO.getImageReaders(in);
+            if (!it.hasNext()) return out;
+            javax.imageio.ImageReader r = it.next();
+            try {
+                r.setInput(in);
+                boolean multi = f.getName().toLowerCase().endsWith(".webp");
+                int n = multi ? r.getNumImages(true) : 1;
+                for (int i = 0; i < n && out.size() < max; i++) out.add(r.read(i));
+            } finally { r.dispose(); }
+        } catch (Exception ignored) { }
+        return out;
     }
 
     public static void resetAll() {
